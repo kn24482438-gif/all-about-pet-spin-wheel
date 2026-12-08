@@ -2551,3 +2551,26 @@ body.spd-big .spq{z-index:700}
 .mf__out li{display:flex;align-items:center;gap:10px}
 .mf__out ol i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#000;color:var(--flav);font-style:normal;font-size:13px;flex:none}
 .mf__out ul i{width:18px;height:18px;background:var(--bc);border:2px solid #000;flex:none}
+#wipe .wp__skip{z-index:2}
+
+/* ---------- one control language for the whole site ----------
+   Square corners, 2px ink line, a 3px offset shadow that presses flat when chosen.
+   Chosen = black with white text (brand chips keep their brand colour). Hover = cream. */
+.chips button,.seg button,.chipsx button,.co__labs button,.buds button,.plist__chips button{font-family:var(--th);transition:background-color .15s,color .15s,transform .15s var(--ease),box-shadow .15s var(--ease)}
+.chips button:not([aria-pressed=true]):hover,.seg button:not([aria-pressed=true]):hover{background:var(--cream)}
+.chips button[aria-pressed=true],.seg button[aria-pressed=true]{background:#000;color:#fff}
+/* detached chips: same size, line and press */
+.chipsx button,.co__labs button,.buds button{min-height:42px;padding:0 14px;border:var(--line);border-radius:0;background:#fff;color:#000;font-weight:700;font-size:14px;box-shadow:3px 3px 0 #000}
+.chipsx button:not([aria-pressed=true]):not([aria-checked=true]):hover,.co__labs button:not([aria-pressed=true]):hover,.buds button:not([aria-checked=true]):hover,.plist__chips button:not([aria-pressed=true]):hover{background:var(--cream);transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
+.chipsx button[aria-pressed=true],.co__labs button[aria-pressed=true],.buds [aria-checked=true]{background:#000;color:#fff;transform:translate(3px,3px);box-shadow:0 0 0 #000}
+.chipsx button[aria-pressed=true] b{background:#fff;color:#000}
+.buds [data-bud="0"][aria-checked=true]{color:var(--flav);box-shadow:0 0 0 #000}
+.buds{gap:8px}
+/* the dark calculator panel inverts: white line, chosen = flavour */
+.c-calc .seg button:not([aria-pressed=true]):hover{background:rgba(255,255,255,.12)}
+.c-calc .seg button[aria-pressed=true]{background:var(--flav);color:#000}
+/* map cards follow the square language too */
+.pet{border-radius:0;box-shadow:3px 3px 0 #000}
+.pet:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
+.pet[aria-pressed=true]{transform:translate(3px,3px);box-shadow:0 0 0 #000}
+.ais{border-radius:0}

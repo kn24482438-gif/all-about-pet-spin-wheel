@@ -190,19 +190,22 @@ export const settle = () => decoded($('#app')).then(() => new Promise(r => reque
    Everything that moves is transform-only, so the compositor runs it even while the main thread is busy mounting. */
 /* rush mode page change: new page mounts, then fades up in 160 ms */
 async function quick(color, mid) { await mid(); if (RM || first) return; sfx('tap'); $('#app').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' }); }
+/* page wipe: the first few play in full (with a "tap to skip" hint), after that a quicker version so browsing never drags */
+let wipes = 0;
 async function wipe(color, mid) {
   if (RM || first) return mid();
-  const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>`;
+  const full = wipes++ < 3, K = full ? 1 : .55;
+  const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>${full ? '<p class="pk__skip wp__skip">แตะเพื่อข้าม</p>' : ''}`;
   const [k, c] = w.children, IN = 'cubic-bezier(.7,0,.25,1)', OUT = 'cubic-bezier(.65,0,.3,1)';
   let skip = false; const fin = () => { skip = true; w.getAnimations({ subtree: true }).forEach(a => a.finish()); $('#app').getAnimations().forEach(a => a.finish()); }, off = onSkip(fin);
   sfx('cover');
-  k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, easing: IN, fill: 'forwards' });
-  await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, delay: 70, easing: IN, fill: 'forwards' }).finished;
+  k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420 * K, easing: IN, fill: 'forwards' });
+  await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420 * K, delay: 70 * K, easing: IN, fill: 'forwards' }).finished;
   await mid(); await settle(); // the new page lays out, decodes its first images and paints while covered
   const app = $('#app'); sfx('reveal');
-  app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' });
-  k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' });
-  const last = c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' }); if (skip) fin();
+  app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620 * K, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460 * K, easing: OUT, fill: 'forwards' });
+  const last = c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460 * K, easing: OUT, fill: 'forwards' }); if (skip) fin();
   await last.finished; off(); w.innerHTML = '';
 }
 async function go() {

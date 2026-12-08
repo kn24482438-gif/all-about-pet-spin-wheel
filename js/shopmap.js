@@ -2,11 +2,13 @@
    Pressing "ตัวกรอง" picks a folded map up from the bottom-right corner and unfolds it.
    1 who is it for (dog / cat faces)  2 which aisle (top-down floor plan)  3 budget (a wallet: more notes and coins
    the bigger the budget, a black card for no limit)  4 favourite brands (rubber stamps). Paw prints walk to the result button. */
-import { BRANDS, KIND } from './data.js';
+import { BRANDS, KIND, PRODUCTS } from './data.js';
 import { RM, fast, lenis, esc, onSkip } from './main.js';
 import { sfx, hush } from './sfx.js';
 
 export const BUDGETS = [200, 500, 1000, 2000, 0]; // 0 = no limit
+/* only budget steps that actually narrow the catalogue (below the dearest starting price), then no limit */
+const budgets = () => { const max = Math.max(0, ...PRODUCTS.map(p => p.sizes[0][1])); return [...BUDGETS.filter(v => v && v < max), 0]; };
 export const budLabel = v => v ? '฿' + v.toLocaleString('en-US') : 'ไม่จำกัด';
 
 const DOG = `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#000" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
@@ -60,7 +62,7 @@ export function shopMap({ get, act, countWith }) {
           <span class="plan__door" aria-hidden="true">▲ ทางเข้า</span><span class="plan__you" aria-hidden="true">คุณอยู่ที่นี่</span></div></fieldset>
       <fieldset class="smap__sec smap__sec--bud"><legend><b>3</b>งบในกระเป๋า <small>ราคาเริ่มต้นไม่เกินงบ</small></legend>
         <div class="wal" aria-hidden="true"><div class="wal__cash"></div><div class="wal__body"><span class="wal__k">งบไม่เกิน</span><b class="wal__v disp"></b><i class="wal__clasp"></i></div></div>
-        <div class="buds" role="radiogroup" aria-label="งบต่อชิ้น">${BUDGETS.map(v => `<button type="button" role="radio" data-bud="${v}" aria-checked="false">${budLabel(v)}</button>`).join('')}</div></fieldset>
+        <div class="buds" role="radiogroup" aria-label="งบต่อชิ้น">${budgets().map(v => `<button type="button" role="radio" data-bud="${v}" aria-checked="false">${budLabel(v)}</button>`).join('')}</div></fieldset>
       <fieldset class="smap__sec smap__sec--brand"><legend><b>4</b>แบรนด์ที่ชอบ <small>แตะเพื่อปั๊มตรา</small></legend>
         <div class="stamps">${BRANDS.map((b, i) => `<button type="button" class="stp" data-brand="${b.id}" style="--bc:${b.color};--r:${[-8, 6, -4, 9, -6][i % 5]}deg" aria-pressed="false"><span class="stp__ink"><b>${esc(b.name)}</b><small>APPROVED</small></span><small data-n></small></button>`).join('')}</div></fieldset>
     </div>
@@ -167,7 +169,9 @@ export function shopMap({ get, act, countWith }) {
     mf.style.cssText = `left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px`;
     mf.innerHTML = col(2, col(1, col(0, '')));
     el.append(mf); sheet.style.visibility = 'hidden'; const me = mf;
-    const T = opening ? 1650 : 1100, q = (a, k) => a.animate(k, { duration: T, direction: opening ? 'normal' : 'reverse', fill: 'both' });
+    // the first unfold of the visit plays slowly; after that the same folds, quicker
+    let seen = false; try { seen = !!sessionStorage.getItem('aap-map'); if (opening) sessionStorage.setItem('aap-map', '1'); } catch {}
+    const T = (opening ? 1650 : 1100) * (seen ? .55 : 1), q = (a, k) => a.animate(k, { duration: T, direction: opening ? 'normal' : 'reverse', fill: 'both' });
     const E = 'cubic-bezier(.45,.05,.3,1)', c1 = mf.querySelector('.mf__col1'), c0 = mf.querySelector('.mf__col0');
     // the folded packet sits on the bottom-right panel and flies in from the screen corner
     const anims = [
