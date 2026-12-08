@@ -2482,7 +2482,7 @@ body.spd-big .spq{z-index:700}
 .bill b{font:400 22px/1 var(--disp);color:#fff}
 .bill i{position:absolute;left:10px;top:14px;width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.15)}
 .bill--500{--nc:#8457C2}.bill--1000{--nc:#8E6A45}
-.coin{position:absolute;bottom:-30px;right:calc(4% + var(--i) * 26px);width:32px;height:32px;border-radius:50%;border:2px solid #000;background:radial-gradient(circle at 35% 32%,#FFF3B0,#E7B83C 58%,#B98B1F);z-index:1}
+.coin{position:absolute;bottom:0;right:calc(4% + var(--i) * 26px);width:32px;height:32px;border-radius:50%;border:2px solid #000;background:radial-gradient(circle at 35% 32%,#FFF3B0,#E7B83C 58%,#B98B1F);z-index:1}
 .coin::after{content:"";position:absolute;inset:5px;border-radius:50%;border:1.5px solid rgba(0,0,0,.35)}
 .ccard{position:absolute;left:10%;right:10%;bottom:-22px;height:100px;rotate:-6deg;border:2px solid #000;border-radius:10px;padding:12px 14px;display:grid;align-content:space-between;justify-items:start;color:#fff;overflow:hidden;background:linear-gradient(135deg,#333,#050505 55%,#262626)}
 .ccard::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.22) 48%,transparent 60%);transform:translateX(-120%);animation:cardShine 3.2s 1s infinite}
@@ -2568,3 +2568,11 @@ body.spd-big .spq{z-index:700}
 /* fold performance: the six paper copies are still pictures (no looping effects), each panel on its own layer */
 .mf *{animation:none!important;transition:none!important}
 .mf,.mf__col1,.mf__col0,.mf__top{will-change:transform}
+/* custom budget: type your own amount */
+.buds__in{display:flex;align-items:center;gap:8px;justify-content:center;margin-top:12px;font-weight:700;font-size:14px}
+.buds__in[hidden]{display:none}
+.buds__in b{font:400 26px/1 var(--disp)}
+.buds__in input{width:130px;min-height:46px;padding:0 12px;border:var(--line);background:#fff;font:400 26px/1 var(--disp);box-shadow:inset 3px 3px 0 rgba(0,0,0,.08)}
+.buds__in input:focus{outline:none;background:color-mix(in oklab,var(--flav) 25%,#fff)}
+.buds__in input{-moz-appearance:textfield;appearance:textfield}
+.buds__in input::-webkit-inner-spin-button,.buds__in input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}

@@ -39,6 +39,10 @@ const PETS = [['dog', 'ให้น้องหมา', DOG], ['cat', 'ให้
 const AISLE = { dry: ['A', '#E9B472'], wet: ['B', '#5DB7F2'], treat: ['C', '#FF9EC7'] };
 /* what sits in the wallet at each budget: Thai notes (100 red, 500 purple, 1000 brown) and coins */
 const CASH = { 200: [[100, 100], 2], 500: [[100, 100, 500], 3], 1000: [[100, 500, 1000], 4], 2000: [[100, 500, 1000, 1000], 5] };
+/* a typed budget: count it out in notes (biggest first, at most 5 in the wallet), small change as coins */
+const cashFor = v => { if (CASH[v]) return CASH[v]; const n = []; let r = v;
+  for (const d of [1000, 500, 100]) while (r >= d && n.length < 5) { n.push(d); r -= d; }
+  return [n.reverse(), r > 0 ? Math.max(1, Math.min(5, Math.ceil(r / 20))) : 2]; };
 
 export function shopMap({ get, act, countWith }) {
   const el = document.createElement('div');
@@ -59,7 +63,8 @@ export function shopMap({ get, act, countWith }) {
           <span class="plan__door" aria-hidden="true">▲ ทางเข้า</span><span class="plan__you" aria-hidden="true">คุณอยู่ที่นี่</span></div></fieldset>
       <fieldset class="smap__sec smap__sec--bud"><legend><b>2</b>งบในกระเป๋า <small>ราคาเริ่มต้นไม่เกินงบ</small></legend>
         <div class="wal" aria-hidden="true"><div class="wal__cash"></div><div class="wal__body"><span class="wal__k">งบไม่เกิน</span><b class="wal__v disp"></b><i class="wal__clasp"></i></div></div>
-        <div class="buds" role="radiogroup" aria-label="งบต่อชิ้น">${budgets().map(v => `<button type="button" role="radio" data-bud="${v}" aria-checked="false">${budLabel(v)}</button>`).join('')}</div></fieldset>
+        <div class="buds" role="radiogroup" aria-label="งบต่อชิ้น">${budgets().map(v => `<button type="button" role="radio" data-bud="${v}" aria-checked="false">${budLabel(v)}</button>`).join('')}<button type="button" role="radio" data-bud="custom" aria-checked="false">กำหนดเอง</button></div>
+        <label class="buds__in" hidden><span>งบต่อชิ้นไม่เกิน</span><b>฿</b><input type="number" inputmode="numeric" min="1" max="99999" step="10" placeholder="เช่น 350" aria-label="พิมพ์งบต่อชิ้น (บาท)"></label></fieldset>
     </div>
     <footer class="smap__ft"><button type="button" class="lnk" data-clear>ล้างแผนที่</button>
       <span class="smap__none" role="status">ยังไม่เจอสินค้า ลองเอาบางจุดออก</span><span class="paws" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<i style="--i:${i}">${PAW}</i>`).join('')}</span>
@@ -70,12 +75,17 @@ export function shopMap({ get, act, countWith }) {
   let isOpen = false, ret = null, lastBud = null, lastTotal = null, anim = null;
   const still = () => RM || fast();
 
+  /* custom budget: typed amount applies a moment after the last key, so the wallet refills once, not per digit */
+  const bIn = $('.buds__in input'); let custom = false, bT = 0;
+  bIn.addEventListener('input', () => { clearTimeout(bT); bT = setTimeout(() => { const v = Math.min(99999, Math.max(0, Math.round(+bIn.value || 0)));
+    if (v !== get().budget) { if (v) sfx('cash', { n: cashFor(v)[1] }); act('budget', v); } }, 380); });
+  bIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); bIn.blur(); } });
   function drawWallet(bud, animate) {
     const cash = $('.wal__cash');
     $('.wal__v').textContent = budLabel(bud);
     el.querySelector('.wal').classList.toggle('wal--card', !bud);
     if (!bud) cash.innerHTML = `<span class="ccard"><i class="ccard__chip"></i><b>ALLABOUTPET</b><small>BLACK · NO LIMIT</small></span>`;
-    else { const [notes, coins] = CASH[bud];
+    else { const [notes, coins] = cashFor(bud);
       cash.innerHTML = notes.map((v, i) => `<span class="bill bill--${v}" style="--i:${i};--n:${notes.length}"><b>${v}</b><i></i></span>`).join('')
         + Array.from({ length: coins }, (_, i) => `<span class="coin" style="--i:${i}"></span>`).join(''); }
     if (!animate || still()) return;
@@ -87,7 +97,8 @@ export function shopMap({ get, act, countWith }) {
     const s = get(), pet = s.f === 'dog' || s.f === 'cat' ? s.f : 'all';
     el.querySelectorAll('[data-pet]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.pet === pet); const n = countWith({ f: b.dataset.pet }); b.querySelector('[data-n]').textContent = n + ' รายการ'; });
     el.querySelectorAll('[data-kind]').forEach(b => { b.setAttribute('aria-pressed', s.kinds.has(b.dataset.kind)); const n = countWith({ kinds: new Set([b.dataset.kind]) }); b.querySelector('[data-n]').textContent = n; b.classList.toggle('zero', !n); });
-    el.querySelectorAll('[data-bud]').forEach(b => b.setAttribute('aria-checked', +b.dataset.bud === s.budget));
+    el.querySelectorAll('[data-bud]').forEach(b => b.setAttribute('aria-checked', b.dataset.bud === 'custom' ? custom : !custom && +b.dataset.bud === s.budget));
+    bIn.parentElement.hidden = !custom; if (custom && document.activeElement !== bIn) bIn.value = s.budget || '';
     if (s.budget !== lastBud) { drawWallet(s.budget, lastBud !== null && isOpen); lastBud = s.budget; }
     const total = countWith({});
     $('[data-total]').textContent = total; el.classList.toggle('smap--none', !total);
@@ -97,26 +108,27 @@ export function shopMap({ get, act, countWith }) {
   const walk = () => el.querySelectorAll('.paws i').forEach((p, i) => p.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1.15, offset: .5 }, { opacity: 1, scale: 1 }], { duration: 300, delay: i * 70, easing: 'ease-out', fill: 'backwards' }));
   el.addEventListener('click', e => {
     const t = e.target.closest('[data-close],[data-clear],[data-pet],[data-kind],[data-bud]'); if (!t) return;
-    if (t.dataset.clear != null) { sfx('remove'); act('clear'); return; }
+    if (t.dataset.clear != null) { sfx('remove'); custom = false; act('clear'); return; }
     if (t.dataset.close != null) { open(false); return; }
     if (t.dataset.pet) { const k = t.dataset.pet; sfx(k === 'dog' ? 'bark' : k === 'cat' ? 'meow' : 'pop');
       t.classList.remove('wig'); void t.offsetWidth; if (!still()) t.classList.add('wig'); act('pet', k); return; }
     if (t.dataset.kind) { const on = t.getAttribute('aria-pressed') !== 'true'; sfx(on ? 'pin' : 'popDown'); act('kind', t.dataset.kind); return; }
-    if (t.dataset.bud != null) { const v = +t.dataset.bud; if (v === get().budget) return; sfx(v ? 'cash' : 'card', { n: v ? CASH[v][1] : 0 }); act('budget', v); return; }
+    if (t.dataset.bud === 'custom') { custom = true; sync(); if (!t.dataset.key) bIn.focus(); delete t.dataset.key; return; }
+    if (t.dataset.bud != null) { const v = +t.dataset.bud, was = custom; custom = false; if (v === get().budget) { if (was) sync(); return; } sfx(v ? 'cash' : 'card', { n: v ? cashFor(v)[1] : 0 }); act('budget', v); return; }
   });
   el.addEventListener('animationend', e => e.target.closest?.('.wig')?.classList.remove('wig'));
   el.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.stopPropagation(); open(false); return; }
     if (e.key === 'Tab') { const f = [...sheet.querySelectorAll('button:not([disabled])')]; const a = f[0], z = f[f.length - 1];
       if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }
-    if (e.target.matches('[data-bud]') && /Arrow(Left|Right|Up|Down)/.test(e.key)) { e.preventDefault(); const bs = [...el.querySelectorAll('[data-bud]')], i = bs.indexOf(e.target) + (/Right|Down/.test(e.key) ? 1 : -1), n = bs[(i + bs.length) % bs.length]; n.focus(); n.click(); }
+    if (e.target.matches('[data-bud]') && /Arrow(Left|Right|Up|Down)/.test(e.key)) { e.preventDefault(); const bs = [...el.querySelectorAll('[data-bud]')], i = bs.indexOf(e.target) + (/Right|Down/.test(e.key) ? 1 : -1), n = bs[(i + bs.length) % bs.length]; n.focus(); n.dataset.key = '1'; n.click(); }
   });
 
   function open(o, from) {
     if (o === isOpen) return; isOpen = o; anim?.cancel();
     const bg = $('.smap__bg');
     if (o) {
-      ret = from || document.activeElement; el.hidden = false; sheet.scrollTop = 0; lenis?.stop(); document.body.style.overflow = 'hidden'; sync();
+      ret = from || document.activeElement; { const b = get().budget; custom = !!b && !budgets().includes(b); } el.hidden = false; sheet.scrollTop = 0; lenis?.stop(); document.body.style.overflow = 'hidden'; sync();
       const focus = () => isOpen && (el.querySelector('[data-pet][aria-pressed=true]') || $('[data-pet]')).focus({ preventScroll: true });
       if (RM) focus(); else if (fast()) { sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 }); focus(); }
       else { bg.style.opacity = '0'; fold(true, focus, () => { bg.style.opacity = ''; bg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 }); }); }
