@@ -1,9 +1,10 @@
 /* ---------- shop filter as a paper shop map ----------
    Pressing "ตัวกรอง" picks a folded map up from the bottom-right corner and unfolds it.
-   1 who is it for (dog / cat faces)  2 which aisle (top-down floor plan)  3 budget (a wallet: more notes and coins
-   the bigger the budget, a black card for no limit)  4 favourite brands (rubber stamps). Paw prints walk to the result button. */
-import { BRANDS, KIND, PRODUCTS } from './data.js';
-import { RM, fast, lenis, esc, onSkip } from './main.js';
+   1 who is it for (dog / cat faces)  2 budget (a wallet: more notes and coins
+   the bigger the budget, a black card for no limit)  3 which aisle (top-down floor plan). Brands are picked on the page itself (brand bar), so the map leaves them out.
+   Paw prints walk to the result button. */
+import { KIND, PRODUCTS } from './data.js';
+import { RM, fast, lenis, onSkip } from './main.js';
 import { sfx, hush } from './sfx.js';
 
 export const BUDGETS = [200, 500, 1000, 2000, 0]; // 0 = no limit
@@ -30,14 +31,10 @@ const CAT = `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#000" stro
   <path d="M16 62h14M17 71l13-4M84 62H70M83 71l-13-4" fill="none" stroke-width="2.5"/></g></svg>`;
 const PIN = `<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 30S3 18 3 11a9 9 0 0118 0c0 7-9 19-9 19z" fill="#E8463A" stroke="#000" stroke-width="2.5"/><circle cx="12" cy="11" r="3.5" fill="#fff" stroke="#000" stroke-width="2"/></svg>`;
 const PAW = `<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.5" rx="5.6" ry="4.6"/><circle cx="5.4" cy="10.2" r="2.4"/><circle cx="9.6" cy="6" r="2.4"/><circle cx="14.4" cy="6" r="2.4"/><circle cx="18.6" cy="10.2" r="2.4"/></svg>`;
-const STAMPER = `<svg viewBox="0 0 80 110" aria-hidden="true"><g stroke="#000" stroke-width="3.5" stroke-linejoin="round">
-  <path d="M33 30h14l5 36H28z" fill="#A85E2C"/><ellipse cx="40" cy="18" rx="17" ry="15" fill="#C8763A"/>
-  <rect x="9" y="64" width="62" height="22" rx="4" fill="#8A4B22"/><path d="M14 75h52" stroke-width="2" opacity=".35"/>
-  <rect x="13" y="86" width="54" height="12" rx="2" style="fill:var(--inkc)"/></g><ellipse cx="33" cy="12" rx="6" ry="3.5" fill="#fff" opacity=".45"/></svg>`;
 /* the printed outside of the map: cover on the corner panel, the other top panels are seen while it opens */
 const OUTSIDE = () => [`<div class="mf__cover"><small>ALLABOUTPET</small><b>FILTER<br>MAP</b><span>แผนที่ตัวกรอง · พับเก็บได้</span></div>`,
-  `<div class="mf__out"><b class="disp">วิธีใช้แผนที่</b><ol><li><i>1</i>มาซื้อให้ใคร</li><li><i>2</i>เดินไปช่องไหน</li><li><i>3</i>งบในกระเป๋า</li><li><i>4</i>แบรนด์ที่ชอบ</li></ol></div>`,
-  `<div class="mf__out"><b class="disp">แบรนด์ในร้าน</b><ul>${BRANDS.map(b => `<li style="--bc:${b.color}"><i></i>${esc(b.name)}</li>`).join('')}</ul></div>`];
+  `<div class="mf__out"><b class="disp">วิธีใช้แผนที่</b><ol><li><i>1</i>มาซื้อให้ใคร</li><li><i>2</i>งบในกระเป๋า</li><li><i>3</i>เดินไปช่องไหน</li></ol></div>`,
+  `<div class="mf__out"><b class="disp">ผังร้าน</b><ul>${Object.entries(AISLE).map(([k, [c, col]]) => `<li style="--bc:${col}"><i></i>ช่อง ${c} ${KIND[k]}</li>`).join('')}</ul></div>`];
 const PETS = [['dog', 'ให้น้องหมา', DOG], ['cat', 'ให้น้องแมว', CAT], ['all', 'ทั้งคู่', `<span class="duo">${DOG}${CAT}</span>`]];
 const AISLE = { dry: ['A', '#E9B472'], wet: ['B', '#5DB7F2'], treat: ['C', '#FF9EC7'] };
 /* what sits in the wallet at each budget: Thai notes (100 red, 500 purple, 1000 brown) and coins */
@@ -55,16 +52,14 @@ export function shopMap({ get, act, countWith }) {
       <fieldset class="smap__sec smap__sec--pet"><legend><b>1</b>มาซื้อให้ใคร</legend>
         <div class="pets">${PETS.map(([k, l, svg]) => `<button type="button" class="pet pet--${k}" data-pet="${k}" aria-pressed="false">${svg}<span>${l}</span><small data-n></small></button>`).join('')}</div>
         <p class="smap__hint">แตะหน้าน้องเพื่อทักทาย ร้านจะพาไปเฉพาะของที่น้องกินได้</p></fieldset>
-      <fieldset class="smap__sec smap__sec--plan"><legend><b>2</b>เดินไปช่องไหน <small>เลือกได้หลายช่อง</small></legend>
+      <fieldset class="smap__sec smap__sec--plan"><legend><b>3</b>เดินไปช่องไหน <small>เลือกได้หลายช่อง</small></legend>
         <div class="plan"><span class="plan__cash" aria-hidden="true">แคชเชียร์</span>
           <div class="plan__row">${Object.entries(AISLE).map(([k, [c, col]]) => `<button type="button" class="ais" data-kind="${k}" style="--ac:${col}" aria-pressed="false">
             <span class="ais__pin">${PIN}</span><span class="ais__racks" aria-hidden="true"><i></i><i></i></span><span class="ais__l"><b>${c}</b>${KIND[k]}</span><small data-n></small></button>`).join('')}</div>
           <span class="plan__door" aria-hidden="true">▲ ทางเข้า</span><span class="plan__you" aria-hidden="true">คุณอยู่ที่นี่</span></div></fieldset>
-      <fieldset class="smap__sec smap__sec--bud"><legend><b>3</b>งบในกระเป๋า <small>ราคาเริ่มต้นไม่เกินงบ</small></legend>
+      <fieldset class="smap__sec smap__sec--bud"><legend><b>2</b>งบในกระเป๋า <small>ราคาเริ่มต้นไม่เกินงบ</small></legend>
         <div class="wal" aria-hidden="true"><div class="wal__cash"></div><div class="wal__body"><span class="wal__k">งบไม่เกิน</span><b class="wal__v disp"></b><i class="wal__clasp"></i></div></div>
         <div class="buds" role="radiogroup" aria-label="งบต่อชิ้น">${budgets().map(v => `<button type="button" role="radio" data-bud="${v}" aria-checked="false">${budLabel(v)}</button>`).join('')}</div></fieldset>
-      <fieldset class="smap__sec smap__sec--brand"><legend><b>4</b>แบรนด์ที่ชอบ <small>แตะเพื่อปั๊มตรา</small></legend>
-        <div class="stamps">${BRANDS.map((b, i) => `<button type="button" class="stp" data-brand="${b.id}" style="--bc:${b.color};--r:${[-8, 6, -4, 9, -6][i % 5]}deg" aria-pressed="false"><span class="stp__ink"><b>${esc(b.name)}</b><small>APPROVED</small></span><small data-n></small></button>`).join('')}</div></fieldset>
     </div>
     <footer class="smap__ft"><button type="button" class="lnk" data-clear>ล้างแผนที่</button>
       <span class="smap__none" role="status">ยังไม่เจอสินค้า ลองเอาบางจุดออก</span><span class="paws" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<i style="--i:${i}">${PAW}</i>`).join('')}</span>
@@ -92,7 +87,6 @@ export function shopMap({ get, act, countWith }) {
     const s = get(), pet = s.f === 'dog' || s.f === 'cat' ? s.f : 'all';
     el.querySelectorAll('[data-pet]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.pet === pet); const n = countWith({ f: b.dataset.pet }); b.querySelector('[data-n]').textContent = n + ' รายการ'; });
     el.querySelectorAll('[data-kind]').forEach(b => { b.setAttribute('aria-pressed', s.kinds.has(b.dataset.kind)); const n = countWith({ kinds: new Set([b.dataset.kind]) }); b.querySelector('[data-n]').textContent = n; b.classList.toggle('zero', !n); });
-    el.querySelectorAll('[data-brand]').forEach(b => { b.setAttribute('aria-pressed', s.brands.has(b.dataset.brand)); const n = countWith({ brands: new Set([b.dataset.brand]) }); b.querySelector('[data-n]').textContent = n + ' รายการ'; b.classList.toggle('zero', !n); });
     el.querySelectorAll('[data-bud]').forEach(b => b.setAttribute('aria-checked', +b.dataset.bud === s.budget));
     if (s.budget !== lastBud) { drawWallet(s.budget, lastBud !== null && isOpen); lastBud = s.budget; }
     const total = countWith({});
@@ -101,30 +95,14 @@ export function shopMap({ get, act, countWith }) {
     lastTotal = total;
   }
   const walk = () => el.querySelectorAll('.paws i').forEach((p, i) => p.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1.15, offset: .5 }, { opacity: 1, scale: 1 }], { duration: 300, delay: i * 70, easing: 'ease-out', fill: 'backwards' }));
-  /* a wooden rubber stamp drops onto the spot, squashes, lifts away; the ink appears at the moment it hits */
-  function stampDown(b) {
-    if (still()) return;
-    b.querySelector('.stamper')?.remove();
-    const s = document.createElement('span'); s.className = 'stamper'; s.innerHTML = STAMPER; b.append(s);
-    const D = 760, HIT = .4;
-    s.animate([{ transform: 'translateY(-80px) rotate(-14deg)', opacity: 0 }, { transform: 'translateY(-34px) rotate(-5deg)', opacity: 1, offset: .22 },
-      { transform: 'translateY(0) rotate(0)', offset: HIT, easing: 'ease-out' }, { transform: 'translateY(5px) scale(1.05,.9)', offset: .48 },
-      { transform: 'translateY(0) scale(1)', offset: .6 }, { transform: 'translateY(-14px) rotate(3deg)', opacity: 1, offset: .74 }, { transform: 'translateY(-96px) rotate(10deg)', opacity: 0 }],
-      { duration: D, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => s.remove();
-    b.querySelector('.stp__ink').animate([{ opacity: 0, scale: 1.12 }, { opacity: 1, scale: .93, offset: .35 }, { opacity: 1, scale: 1 }], { duration: 380, delay: D * HIT, easing: 'ease-out', fill: 'backwards' });
-    sfx('stamp', { t: D * HIT / 1000 });
-  }
-
   el.addEventListener('click', e => {
-    const t = e.target.closest('[data-close],[data-clear],[data-pet],[data-kind],[data-bud],[data-brand]'); if (!t) return;
+    const t = e.target.closest('[data-close],[data-clear],[data-pet],[data-kind],[data-bud]'); if (!t) return;
     if (t.dataset.clear != null) { sfx('remove'); act('clear'); return; }
     if (t.dataset.close != null) { open(false); return; }
     if (t.dataset.pet) { const k = t.dataset.pet; sfx(k === 'dog' ? 'bark' : k === 'cat' ? 'meow' : 'pop');
       t.classList.remove('wig'); void t.offsetWidth; if (!still()) t.classList.add('wig'); act('pet', k); return; }
     if (t.dataset.kind) { const on = t.getAttribute('aria-pressed') !== 'true'; sfx(on ? 'pin' : 'popDown'); act('kind', t.dataset.kind); return; }
     if (t.dataset.bud != null) { const v = +t.dataset.bud; if (v === get().budget) return; sfx(v ? 'cash' : 'card', { n: v ? CASH[v][1] : 0 }); act('budget', v); return; }
-    if (t.dataset.brand) { const on = t.getAttribute('aria-pressed') !== 'true'; if (!on || still()) sfx(on ? 'stamp' : 'popDown'); act('brand', t.dataset.brand);
-      if (on) stampDown(t); return; }
   });
   el.addEventListener('animationend', e => e.target.closest?.('.wig')?.classList.remove('wig'));
   el.addEventListener('keydown', e => {
@@ -141,7 +119,7 @@ export function shopMap({ get, act, countWith }) {
       ret = from || document.activeElement; el.hidden = false; sheet.scrollTop = 0; lenis?.stop(); document.body.style.overflow = 'hidden'; sync();
       const focus = () => isOpen && (el.querySelector('[data-pet][aria-pressed=true]') || $('[data-pet]')).focus({ preventScroll: true });
       if (RM) focus(); else if (fast()) { sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 }); focus(); }
-      else { bg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 }); fold(true, focus); }
+      else { bg.style.opacity = '0'; fold(true, focus, () => { bg.style.opacity = ''; bg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 }); }); }
     } else {
       const done = () => { el.hidden = true; lenis?.start(); document.body.style.overflow = ''; };
       if (RM) done(); else if (fast()) { sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = done; }
@@ -157,10 +135,10 @@ export function shopMap({ get, act, countWith }) {
      Folded: top row folded down, then the columns zig-zagged onto the bottom-right panel, so the outside shows a cover.
      Opening: the packet comes up from the corner, opens left once, left again, then the top half lifts up. Closing runs it backwards. */
   let mf = null, unskip = null;
-  function fold(opening, after) {
+  function fold(opening, after, onStart) {
     mf?.remove(); unskip?.();
     const r = sheet.getBoundingClientRect(), W = r.width, H = r.height;
-    const copy = sheet.cloneNode(true); copy.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); copy.removeAttribute('role'); copy.querySelectorAll('.stamper').forEach(n => n.remove());
+    const copy = sheet.cloneNode(true); copy.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); copy.removeAttribute('role');
     copy.style.cssText = `position:absolute;left:0;top:0;right:auto;bottom:auto;width:${W}px;height:${H}px;max-height:none;overflow:hidden;box-shadow:none;transform:none`;
     const face = (c, row) => `<div class="mf__f"><div class="mf__clip" style="left:${-c * W / 3}px;top:${-row * H / 2}px">${copy.outerHTML}</div><i class="mf__sh"></i></div>`;
     const back = (c, row) => `<div class="mf__b mf__b--${row ? 'y' : 'x'}">${row ? '' : OUTSIDE()[c]}</div>`;
@@ -168,13 +146,19 @@ export function shopMap({ get, act, countWith }) {
     mf = document.createElement('div'); mf.className = 'mf'; mf.setAttribute('aria-hidden', 'true');
     mf.style.cssText = `left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px`;
     mf.innerHTML = col(2, col(1, col(0, '')));
-    el.append(mf); sheet.style.visibility = 'hidden'; const me = mf;
+    mf.style.opacity = '0'; el.append(mf); const me = mf;
+    let fin = false, anims = [];
+    const end = () => { if (fin || mf !== me) return; fin = true; $('.smap__bg').style.opacity = ''; unskip?.(); unskip = null; anims.forEach(a => a.cancel()); mf.remove(); mf = null; sheet.style.visibility = ''; after?.(); };
+    unskip = onSkip(() => { hush(); end(); });
+    // give the browser two frames to lay out and paint the six panels before anything moves (no hitch on the first frame)
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (fin || mf !== me) return; mf.style.opacity = ''; sheet.style.visibility = 'hidden'; onStart?.(); start(); }));
+    function start() {
     // the first unfold of the visit plays slowly; after that the same folds, quicker
     let seen = false; try { seen = !!sessionStorage.getItem('aap-map'); if (opening) sessionStorage.setItem('aap-map', '1'); } catch {}
     const T = (opening ? 1650 : 1100) * (seen ? .55 : 1), q = (a, k) => a.animate(k, { duration: T, direction: opening ? 'normal' : 'reverse', fill: 'both' });
     const E = 'cubic-bezier(.45,.05,.3,1)', c1 = mf.querySelector('.mf__col1'), c0 = mf.querySelector('.mf__col0');
     // the folded packet sits on the bottom-right panel and flies in from the screen corner
-    const anims = [
+    anims = [
       q(mf, [{ transform: `translate(${W / 3}px,${H * .7}px) rotate(-16deg) scale(.85)`, opacity: 0 }, { opacity: 1, offset: .05 },
         { transform: `translate(${-W / 12}px,${-H / 14}px) rotate(-3deg) scale(1.04)`, offset: .2, easing: E }, { transform: 'none', offset: .26 }, { transform: 'none' }]),
       q(c1, [{ transform: 'rotateY(179deg)' }, { transform: 'rotateY(179deg)', offset: .28, easing: E }, { transform: 'rotateY(0deg)', offset: .5 }, { transform: 'rotateY(0deg)' }]),
@@ -190,10 +174,8 @@ export function shopMap({ get, act, countWith }) {
     sfx(opening ? 'mapOpen' : 'mapFold');
     [[.4, 0], [.62, 1], [.86, 2]].forEach(([k, i]) => sfx('mapFlap', { t: at(k), i }));
     if (!opening) sfx('mapFlap', { t: at(.12), i: 3 });
-    let fin = false;
-    const end = () => { if (fin || mf !== me) return; fin = true; unskip?.(); unskip = null; anims.forEach(a => a.cancel()); mf.remove(); mf = null; sheet.style.visibility = ''; after?.(); };
     anims[0].onfinish = end;
-    unskip = onSkip(() => { hush(); end(); });
+    }
   }
   return { el, open, sync, isOpen: () => isOpen, destroy() { unskip?.(); if (isOpen) { lenis?.start(); document.body.style.overflow = ''; } el.remove(); } };
 }

@@ -2495,15 +2495,6 @@ body.spd-big .spq{z-index:700}
 .buds button:not([aria-checked=true]):hover{background:var(--cream)}
 .buds [aria-checked=true]{background:#000;color:var(--flav)}
 .buds [data-bud="0"][aria-checked=true]{color:#fff;box-shadow:0 0 0 3px var(--flav)}
-/* 4 brand stamps */
-.stamps{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center}
-.stp{--inkc:color-mix(in oklab,var(--bc) 62%,#000);display:grid;justify-items:center;gap:4px;padding:4px;border:0;background:none}
-.stp__ink{width:88px;height:88px;border-radius:50%;display:grid;place-content:center;justify-items:center;text-align:center;gap:2px;border:2px dashed rgba(0,0,0,.32);color:rgba(0,0,0,.5);rotate:var(--r);transition:color .2s,border-color .2s,background-color .2s}
-.stp__ink b{font:400 13px/1.05 var(--disp);letter-spacing:.04em;max-width:72px}
-.stp__ink small{font-size:8px;letter-spacing:.2em;font-weight:800}
-.stp>small{font-size:11.5px;font-weight:700;opacity:.7}
-.stp:hover .stp__ink{border-color:#000;color:#000}
-.stp[aria-pressed=true] .stp__ink{border:3px solid var(--inkc);color:var(--inkc);background:color-mix(in oklab,var(--bc) 26%,transparent);box-shadow:inset 0 0 0 3px #FFFCF6,inset 0 0 0 5px var(--inkc)}
 /* footer: paw prints walk to the result */
 .smap__ft{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px -24px 0;padding:14px 24px;background:var(--map);border-top:2px solid #000}
 .paws{flex:1;display:flex;justify-content:center;gap:clamp(4px,1.8vw,20px);color:rgba(0,0,0,.72)}
@@ -2520,7 +2511,6 @@ body.spd-big .spq{z-index:700}
   .paws i:nth-child(n+4){display:none}
   .pet svg,.pet .duo{width:60px;height:60px}.pet .duo{width:auto}.pet .duo svg{width:42px;height:42px}
   .ais__racks{height:80px}
-  .stp__ink{width:78px;height:78px}
 }
 @media (prefers-reduced-motion:reduce){.ccard::after,.plan__you::before{animation:none}.ais__pin{transition:none}}
 /* the folding paper while the map opens / closes */
@@ -2540,11 +2530,6 @@ body.spd-big .spq{z-index:700}
 .mf__cover b{font:400 clamp(34px,4.6vw,64px)/.88 var(--disp);letter-spacing:.02em}
 .mf__cover span{font-size:12px;color:#fff;opacity:.8}
 .mf__cover::before{content:"";width:46px;height:46px;border-radius:50%;background:var(--flav);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='16.5' rx='5.6' ry='4.6'/%3E%3Ccircle cx='5.4' cy='10.2' r='2.4'/%3E%3Ccircle cx='9.6' cy='6' r='2.4'/%3E%3Ccircle cx='14.4' cy='6' r='2.4'/%3E%3Ccircle cx='18.6' cy='10.2' r='2.4'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cellipse cx='12' cy='16.5' rx='5.6' ry='4.6'/%3E%3Ccircle cx='5.4' cy='10.2' r='2.4'/%3E%3Ccircle cx='9.6' cy='6' r='2.4'/%3E%3Ccircle cx='14.4' cy='6' r='2.4'/%3E%3Ccircle cx='18.6' cy='10.2' r='2.4'/%3E%3C/svg%3E") center/contain no-repeat}
-/* the rubber stamp that presses each brand */
-.stp{position:relative}
-.stamper{position:absolute;left:50%;top:-26px;width:84px;margin-left:-42px;z-index:6;pointer-events:none;transform-origin:50% 90%}
-.stamper svg{display:block;width:100%;height:auto;filter:drop-shadow(3px 4px 0 rgba(0,0,0,.25))}
-@media (max-width:760px){.stamper{width:74px;margin-left:-37px;top:-30px}}
 .mf__out{position:absolute;inset:0;display:grid;align-content:center;gap:12px;padding:8% 12%;font-weight:700}
 .mf__out b{font-size:clamp(22px,2.6vw,36px);line-height:1;border-bottom:3px solid #000;padding-bottom:8px}
 .mf__out ol,.mf__out ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:clamp(13px,1.3vw,16px)}
@@ -2574,3 +2559,12 @@ body.spd-big .spq{z-index:700}
 .pet:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 #000}
 .pet[aria-pressed=true]{transform:translate(3px,3px);box-shadow:0 0 0 #000}
 .ais{border-radius:0}
+
+/* map without brands: who + budget side by side, the floor plan across the full width */
+.smap__grid{grid-template-columns:1fr 1fr;grid-template-areas:'pet bud' 'plan plan'}
+.smap__sec--pet{grid-area:pet}.smap__sec--bud{grid-area:bud}.smap__sec--plan{grid-area:plan}
+.plan__row{max-width:720px;margin:0 auto}
+@media (max-width:760px){.smap__grid{grid-template-columns:1fr;grid-template-areas:'pet' 'bud' 'plan'}}
+/* fold performance: the six paper copies are still pictures (no looping effects), each panel on its own layer */
+.mf *{animation:none!important;transition:none!important}
+.mf,.mf__col1,.mf__col0,.mf__top{will-change:transform}
