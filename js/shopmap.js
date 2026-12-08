@@ -3,8 +3,8 @@
    1 who is it for (dog / cat faces)  2 which aisle (top-down floor plan)  3 budget (a wallet: more notes and coins
    the bigger the budget, a black card for no limit)  4 favourite brands (rubber stamps). Paw prints walk to the result button. */
 import { BRANDS, KIND } from './data.js';
-import { RM, fast, lenis, esc } from './main.js';
-import { sfx } from './sfx.js';
+import { RM, fast, lenis, esc, onSkip } from './main.js';
+import { sfx, hush } from './sfx.js';
 
 export const BUDGETS = [200, 500, 1000, 2000, 0]; // 0 = no limit
 export const budLabel = v => v ? '฿' + v.toLocaleString('en-US') : 'ไม่จำกัด';
@@ -28,6 +28,14 @@ const CAT = `<svg viewBox="0 0 100 100" aria-hidden="true"><g stroke="#000" stro
   <path d="M16 62h14M17 71l13-4M84 62H70M83 71l-13-4" fill="none" stroke-width="2.5"/></g></svg>`;
 const PIN = `<svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 30S3 18 3 11a9 9 0 0118 0c0 7-9 19-9 19z" fill="#E8463A" stroke="#000" stroke-width="2.5"/><circle cx="12" cy="11" r="3.5" fill="#fff" stroke="#000" stroke-width="2"/></svg>`;
 const PAW = `<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16.5" rx="5.6" ry="4.6"/><circle cx="5.4" cy="10.2" r="2.4"/><circle cx="9.6" cy="6" r="2.4"/><circle cx="14.4" cy="6" r="2.4"/><circle cx="18.6" cy="10.2" r="2.4"/></svg>`;
+const STAMPER = `<svg viewBox="0 0 80 110" aria-hidden="true"><g stroke="#000" stroke-width="3.5" stroke-linejoin="round">
+  <path d="M33 30h14l5 36H28z" fill="#A85E2C"/><ellipse cx="40" cy="18" rx="17" ry="15" fill="#C8763A"/>
+  <rect x="9" y="64" width="62" height="22" rx="4" fill="#8A4B22"/><path d="M14 75h52" stroke-width="2" opacity=".35"/>
+  <rect x="13" y="86" width="54" height="12" rx="2" style="fill:var(--inkc)"/></g><ellipse cx="33" cy="12" rx="6" ry="3.5" fill="#fff" opacity=".45"/></svg>`;
+/* the printed outside of the map: cover on the corner panel, the other top panels are seen while it opens */
+const OUTSIDE = () => [`<div class="mf__cover"><small>ALLABOUTPET</small><b>STORE<br>MAP</b><span>แผนที่ร้าน · พับเก็บได้</span></div>`,
+  `<div class="mf__out"><b class="disp">วิธีใช้แผนที่</b><ol><li><i>1</i>มาซื้อให้ใคร</li><li><i>2</i>เดินไปช่องไหน</li><li><i>3</i>งบในกระเป๋า</li><li><i>4</i>แบรนด์ที่ชอบ</li></ol></div>`,
+  `<div class="mf__out"><b class="disp">แบรนด์ในร้าน</b><ul>${BRANDS.map(b => `<li style="--bc:${b.color}"><i></i>${esc(b.name)}</li>`).join('')}</ul></div>`];
 const PETS = [['dog', 'ให้น้องหมา', DOG], ['cat', 'ให้น้องแมว', CAT], ['all', 'ทั้งคู่', `<span class="duo">${DOG}${CAT}</span>`]];
 const AISLE = { dry: ['A', '#E9B472'], wet: ['B', '#5DB7F2'], treat: ['C', '#FF9EC7'] };
 /* what sits in the wallet at each budget: Thai notes (100 red, 500 purple, 1000 brown) and coins */
@@ -71,10 +79,10 @@ export function shopMap({ get, act, countWith }) {
     el.querySelector('.wal').classList.toggle('wal--card', !bud);
     if (!bud) cash.innerHTML = `<span class="ccard"><i class="ccard__chip"></i><b>ALLABOUTPET</b><small>BLACK · NO LIMIT</small></span>`;
     else { const [notes, coins] = CASH[bud];
-      cash.innerHTML = notes.map((v, i) => `<span class="note note--${v}" style="--i:${i};--n:${notes.length}"><b>${v}</b><i></i></span>`).join('')
+      cash.innerHTML = notes.map((v, i) => `<span class="bill bill--${v}" style="--i:${i};--n:${notes.length}"><b>${v}</b><i></i></span>`).join('')
         + Array.from({ length: coins }, (_, i) => `<span class="coin" style="--i:${i}"></span>`).join(''); }
     if (!animate || still()) return;
-    cash.querySelectorAll('.note,.ccard').forEach((n, i) => n.animate([{ translate: '0 70%', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 420, delay: i * 70, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' }));
+    cash.querySelectorAll('.bill,.ccard').forEach((n, i) => n.animate([{ translate: '0 70%', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: 420, delay: i * 70, easing: 'cubic-bezier(.3,1.4,.5,1)', fill: 'backwards' }));
     cash.querySelectorAll('.coin').forEach((c, i) => c.animate([{ translate: '0 -90px', opacity: 0 }, { translate: '0 0', opacity: 1, offset: .7 }, { translate: '0 -8px' }, { translate: '0 0' }], { duration: 520, delay: 160 + i * 80, easing: 'ease-in', fill: 'backwards' }));
   }
 
@@ -91,7 +99,19 @@ export function shopMap({ get, act, countWith }) {
     lastTotal = total;
   }
   const walk = () => el.querySelectorAll('.paws i').forEach((p, i) => p.animate([{ opacity: 0, scale: .4 }, { opacity: 1, scale: 1.15, offset: .5 }, { opacity: 1, scale: 1 }], { duration: 300, delay: i * 70, easing: 'ease-out', fill: 'backwards' }));
-  const kick = (b, k) => { if (still()) return; b.animate(k, { duration: 480, easing: 'cubic-bezier(.3,1.5,.5,1)' }); };
+  /* a wooden rubber stamp drops onto the spot, squashes, lifts away; the ink appears at the moment it hits */
+  function stampDown(b) {
+    if (still()) return;
+    b.querySelector('.stamper')?.remove();
+    const s = document.createElement('span'); s.className = 'stamper'; s.innerHTML = STAMPER; b.append(s);
+    const D = 760, HIT = .4;
+    s.animate([{ transform: 'translateY(-80px) rotate(-14deg)', opacity: 0 }, { transform: 'translateY(-34px) rotate(-5deg)', opacity: 1, offset: .22 },
+      { transform: 'translateY(0) rotate(0)', offset: HIT, easing: 'ease-out' }, { transform: 'translateY(5px) scale(1.05,.9)', offset: .48 },
+      { transform: 'translateY(0) scale(1)', offset: .6 }, { transform: 'translateY(-14px) rotate(3deg)', opacity: 1, offset: .74 }, { transform: 'translateY(-96px) rotate(10deg)', opacity: 0 }],
+      { duration: D, easing: 'cubic-bezier(.5,0,.75,0)' }).onfinish = () => s.remove();
+    b.querySelector('.stp__ink').animate([{ opacity: 0, scale: 1.12 }, { opacity: 1, scale: .93, offset: .35 }, { opacity: 1, scale: 1 }], { duration: 380, delay: D * HIT, easing: 'ease-out', fill: 'backwards' });
+    sfx('stamp', { t: D * HIT / 1000 });
+  }
 
   el.addEventListener('click', e => {
     const t = e.target.closest('[data-close],[data-clear],[data-pet],[data-kind],[data-bud],[data-brand]'); if (!t) return;
@@ -101,8 +121,8 @@ export function shopMap({ get, act, countWith }) {
       t.classList.remove('wig'); void t.offsetWidth; if (!still()) t.classList.add('wig'); act('pet', k); return; }
     if (t.dataset.kind) { const on = t.getAttribute('aria-pressed') !== 'true'; sfx(on ? 'pin' : 'popDown'); act('kind', t.dataset.kind); return; }
     if (t.dataset.bud != null) { const v = +t.dataset.bud; if (v === get().budget) return; sfx(v ? 'cash' : 'card', { n: v ? CASH[v][1] : 0 }); act('budget', v); return; }
-    if (t.dataset.brand) { const on = t.getAttribute('aria-pressed') !== 'true'; sfx(on ? 'stamp' : 'popDown'); act('brand', t.dataset.brand);
-      if (on) kick(t.querySelector('.stp__ink'), [{ scale: 1.6, opacity: 0 }, { scale: .92, opacity: 1, offset: .55 }, { scale: 1 }]); return; }
+    if (t.dataset.brand) { const on = t.getAttribute('aria-pressed') !== 'true'; if (!on || still()) sfx(on ? 'stamp' : 'popDown'); act('brand', t.dataset.brand);
+      if (on) stampDown(t); return; }
   });
   el.addEventListener('animationend', e => e.target.closest?.('.wig')?.classList.remove('wig'));
   el.addEventListener('keydown', e => {
@@ -116,30 +136,60 @@ export function shopMap({ get, act, countWith }) {
     if (o === isOpen) return; isOpen = o; anim?.cancel();
     const bg = $('.smap__bg');
     if (o) {
-      ret = from || document.activeElement; el.hidden = false; lenis?.stop(); document.body.style.overflow = 'hidden'; sync();
-      if (RM) {} else if (fast()) sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 });
-      else {
-        sfx('mapOpen');
-        anim = sheet.animate([{ transform: 'scale(.14) rotate(-10deg)', opacity: 0 }, { transform: 'scale(.2) rotate(-5deg)', opacity: 1, offset: .2 },
-          { transform: 'scale(1,.32) rotate(-1.5deg)', offset: .58 }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.32,.72,.28,1)' });
-        $('.smap__fold').animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: .14 }], { duration: 900, fill: 'backwards' });
-        bg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });
-        sheet.querySelectorAll('.smap__sec,.smap__ft').forEach((s, i) => s.animate([{ opacity: 0, translate: '0 14px' }, { opacity: 1, translate: '0 0' }], { duration: 380, delay: 480 + i * 70, easing: 'ease-out', fill: 'backwards' }));
-      }
-      setTimeout(() => (el.querySelector('[data-pet][aria-pressed=true]') || $('[data-pet]')).focus({ preventScroll: true }), still() ? 0 : 420);
+      ret = from || document.activeElement; el.hidden = false; sheet.scrollTop = 0; lenis?.stop(); document.body.style.overflow = 'hidden'; sync();
+      const focus = () => isOpen && (el.querySelector('[data-pet][aria-pressed=true]') || $('[data-pet]')).focus({ preventScroll: true });
+      if (RM) focus(); else if (fast()) { sheet.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140 }); focus(); }
+      else { bg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 }); fold(true, focus); }
     } else {
       const done = () => { el.hidden = true; lenis?.start(); document.body.style.overflow = ''; };
       if (RM) done(); else if (fast()) { sheet.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 }).onfinish = done; }
       else {
-        sfx('mapFold');
-        bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' });
-        $('.smap__fold').animate([{ opacity: .14 }, { opacity: 1 }], { duration: 300, fill: 'forwards' });
-        anim = sheet.animate([{ transform: 'none' }, { transform: 'scale(1,.32) rotate(-1.5deg)', offset: .42 }, { transform: 'scale(.2) rotate(-5deg)', opacity: 1, offset: .8 }, { transform: 'scale(.12) rotate(-10deg)', opacity: 0 }], { duration: 520, easing: 'cubic-bezier(.5,0,.6,1)' });
-        anim.onfinish = () => { el.getAnimations({ subtree: true }).forEach(a => a.cancel()); done(); };
+        bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, fill: 'forwards' });
+        fold(false, () => { bg.getAnimations().forEach(a => a.cancel()); done(); });
       }
       ret?.focus?.({ preventScroll: true });
     }
     act('open', o);
   }
-  return { el, open, sync, isOpen: () => isOpen, destroy() { if (isOpen) { lenis?.start(); document.body.style.overflow = ''; } el.remove(); } };
+  /* ---------- the fold: the map is cut into 3 columns x 2 rows of paper panels, each showing its part of the sheet.
+     Folded: top row folded down, then the columns zig-zagged onto the bottom-right panel, so the outside shows a cover.
+     Opening: the packet comes up from the corner, opens left once, left again, then the top half lifts up. Closing runs it backwards. */
+  let mf = null, unskip = null;
+  function fold(opening, after) {
+    mf?.remove(); unskip?.();
+    const r = sheet.getBoundingClientRect(), W = r.width, H = r.height;
+    const copy = sheet.cloneNode(true); copy.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); copy.removeAttribute('role'); copy.querySelectorAll('.stamper').forEach(n => n.remove());
+    copy.style.cssText = `position:absolute;left:0;top:0;right:auto;bottom:auto;width:${W}px;height:${H}px;max-height:none;overflow:hidden;box-shadow:none;transform:none`;
+    const face = (c, row) => `<div class="mf__f"><div class="mf__clip" style="left:${-c * W / 3}px;top:${-row * H / 2}px">${copy.outerHTML}</div><i class="mf__sh"></i></div>`;
+    const back = (c, row) => `<div class="mf__b mf__b--${row ? 'y' : 'x'}">${row ? '' : OUTSIDE()[c]}</div>`;
+    const col = (c, inner) => `<div class="mf__col mf__col${c}"><div class="mf__p mf__top">${face(c, 0)}${back(c, 0)}</div><div class="mf__p mf__bot">${face(c, 1)}${back(c, 1)}</div>${inner}</div>`;
+    mf = document.createElement('div'); mf.className = 'mf'; mf.setAttribute('aria-hidden', 'true');
+    mf.style.cssText = `left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px`;
+    mf.innerHTML = col(2, col(1, col(0, '')));
+    el.append(mf); sheet.style.visibility = 'hidden'; const me = mf;
+    const T = opening ? 1650 : 1100, q = (a, k) => a.animate(k, { duration: T, direction: opening ? 'normal' : 'reverse', fill: 'both' });
+    const E = 'cubic-bezier(.45,.05,.3,1)', c1 = mf.querySelector('.mf__col1'), c0 = mf.querySelector('.mf__col0');
+    // the folded packet sits on the bottom-right panel and flies in from the screen corner
+    const anims = [
+      q(mf, [{ transform: `translate(${W / 3}px,${H * .7}px) rotate(-16deg) scale(.85)`, opacity: 0 }, { opacity: 1, offset: .05 },
+        { transform: `translate(${-W / 12}px,${-H / 14}px) rotate(-3deg) scale(1.04)`, offset: .2, easing: E }, { transform: 'none', offset: .26 }, { transform: 'none' }]),
+      q(c1, [{ transform: 'rotateY(179deg)' }, { transform: 'rotateY(179deg)', offset: .28, easing: E }, { transform: 'rotateY(0deg)', offset: .5 }, { transform: 'rotateY(0deg)' }]),
+      q(c0, [{ transform: 'rotateY(-178deg)' }, { transform: 'rotateY(-178deg)', offset: .5, easing: E }, { transform: 'rotateY(0deg)', offset: .72 }, { transform: 'rotateY(0deg)' }]),
+      ...[...mf.querySelectorAll('.mf__top')].map(t => q(t, [{ transform: 'rotateX(-179deg)' }, { transform: 'rotateX(-179deg)', offset: .72, easing: E }, { transform: 'rotateX(0deg)', offset: .95 }, { transform: 'rotateX(0deg)' }])),
+      // fold shadows fade as each panel lies flat
+      ...[...c1.querySelectorAll(':scope>.mf__p .mf__sh')].map(n => q(n, [{ opacity: .5 }, { opacity: .5, offset: .3 }, { opacity: 0, offset: .5 }, { opacity: 0 }])),
+      ...[...c0.querySelectorAll(':scope>.mf__p .mf__sh')].map(n => q(n, [{ opacity: .5 }, { opacity: .5, offset: .52 }, { opacity: 0, offset: .72 }, { opacity: 0 }])),
+      ...[...mf.querySelectorAll('.mf__top>.mf__f .mf__sh')].map(n => q(n, [{ opacity: .55 }, { opacity: .55, offset: .74 }, { opacity: 0, offset: .95 }, { opacity: 0 }])),
+    ];
+    // paper sounds land on each fold
+    const at = k => (opening ? k : 1 - k) * T / 1000;
+    sfx(opening ? 'mapOpen' : 'mapFold');
+    [[.4, 0], [.62, 1], [.86, 2]].forEach(([k, i]) => sfx('mapFlap', { t: at(k), i }));
+    if (!opening) sfx('mapFlap', { t: at(.12), i: 3 });
+    let fin = false;
+    const end = () => { if (fin || mf !== me) return; fin = true; unskip?.(); unskip = null; anims.forEach(a => a.cancel()); mf.remove(); mf = null; sheet.style.visibility = ''; after?.(); };
+    anims[0].onfinish = end;
+    unskip = onSkip(() => { hush(); end(); });
+  }
+  return { el, open, sync, isOpen: () => isOpen, destroy() { unskip?.(); if (isOpen) { lenis?.start(); document.body.style.overflow = ''; } el.remove(); } };
 }
