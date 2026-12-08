@@ -33,7 +33,7 @@ const STAMPER = `<svg viewBox="0 0 80 110" aria-hidden="true"><g stroke="#000" s
   <rect x="9" y="64" width="62" height="22" rx="4" fill="#8A4B22"/><path d="M14 75h52" stroke-width="2" opacity=".35"/>
   <rect x="13" y="86" width="54" height="12" rx="2" style="fill:var(--inkc)"/></g><ellipse cx="33" cy="12" rx="6" ry="3.5" fill="#fff" opacity=".45"/></svg>`;
 /* the printed outside of the map: cover on the corner panel, the other top panels are seen while it opens */
-const OUTSIDE = () => [`<div class="mf__cover"><small>ALLABOUTPET</small><b>STORE<br>MAP</b><span>แผนที่ร้าน · พับเก็บได้</span></div>`,
+const OUTSIDE = () => [`<div class="mf__cover"><small>ALLABOUTPET</small><b>FILTER<br>MAP</b><span>แผนที่ตัวกรอง · พับเก็บได้</span></div>`,
   `<div class="mf__out"><b class="disp">วิธีใช้แผนที่</b><ol><li><i>1</i>มาซื้อให้ใคร</li><li><i>2</i>เดินไปช่องไหน</li><li><i>3</i>งบในกระเป๋า</li><li><i>4</i>แบรนด์ที่ชอบ</li></ol></div>`,
   `<div class="mf__out"><b class="disp">แบรนด์ในร้าน</b><ul>${BRANDS.map(b => `<li style="--bc:${b.color}"><i></i>${esc(b.name)}</li>`).join('')}</ul></div>`];
 const PETS = [['dog', 'ให้น้องหมา', DOG], ['cat', 'ให้น้องแมว', CAT], ['all', 'ทั้งคู่', `<span class="duo">${DOG}${CAT}</span>`]];
@@ -47,8 +47,8 @@ export function shopMap({ get, act, countWith }) {
   el.innerHTML = `<div class="smap__bg" data-close></div>
   <section class="smap__sheet" role="dialog" aria-modal="true" aria-labelledby="smapH" data-lenis-prevent>
     <i class="smap__fold" aria-hidden="true"></i>
-    <header class="smap__hd"><div><p class="smap__k">ALLABOUTPET · STORE MAP</p><h2 id="smapH" class="disp">แผนที่ร้าน</h2><p class="smap__sub">เลือกเส้นทางช้อปของคุณ จำนวนสินค้าเปลี่ยนตามทุกจุดที่เลือก</p></div>
-      <button type="button" class="smap__x" data-close aria-label="ปิดแผนที่">✕</button></header>
+    <header class="smap__hd"><div><p class="smap__k">ALLABOUTPET · FILTER MAP</p><h2 id="smapH" class="disp">แผนที่ตัวกรอง</h2><p class="smap__sub">เลือกเส้นทางช้อปของคุณ จำนวนสินค้าเปลี่ยนตามทุกจุดที่เลือก</p></div>
+      <button type="button" class="smap__x" data-close aria-label="ปิดแผนที่ตัวกรอง">✕</button></header>
     <div class="smap__grid">
       <fieldset class="smap__sec smap__sec--pet"><legend><b>1</b>มาซื้อให้ใคร</legend>
         <div class="pets">${PETS.map(([k, l, svg]) => `<button type="button" class="pet pet--${k}" data-pet="${k}" aria-pressed="false">${svg}<span>${l}</span><small data-n></small></button>`).join('')}</div>
