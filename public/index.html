@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>12.12 SPIN & WIN V6 · All About Pet</title>
+  <style>
+    :root{--pink:#FF408D;--yellow:#FFFF67;--cream:#FFF9EB;--ink:#222222;--mint:#14B88A;--lilac:#C9B6FF;--line:#e8dfd7;--muted:#756d72;--white:#fff;--shadow:0 16px 48px rgba(45,22,34,.09)}
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{margin:0;color:var(--ink);background:radial-gradient(circle at 4% 2%,#ffe4f0 0,transparent 28%),radial-gradient(circle at 98% 4%,#fffca7 0,transparent 24%),var(--cream);font:15px/1.5 system-ui,-apple-system,"Noto Sans Thai","Tahoma",sans-serif}
+    button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.58}
+    .shell{max-width:1310px;margin:auto;padding:24px 24px 72px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:23px}
+    .logo{display:flex;align-items:center;gap:12px}.mark{width:54px;height:54px;background:var(--ink);border-radius:17px;display:grid;place-items:center;color:var(--yellow);font-size:26px;box-shadow:0 5px 0 #ffc1d8;transform:rotate(-5deg)}
+    .brand{font-weight:900;letter-spacing:-.8px;font-size:20px;line-height:1.2}.brand small{display:block;font-size:11px;font-weight:750;letter-spacing:1.6px;color:var(--muted);margin-top:6px}
+    .head-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tag{font-size:12px;font-weight:800;background:#fff;padding:9px 13px;border:1px solid #eadfe3;border-radius:30px}.tag.warn{color:#974622;background:#fff1dd;border-color:#f5dabd}
+    .smallbtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:11px;padding:10px 14px;font-weight:800}.smallbtn:hover{border-color:var(--pink)}
+    .banner{display:flex;justify-content:space-between;align-items:center;gap:20px;background:var(--ink);border-radius:24px;color:#fff;padding:23px 28px;margin-bottom:21px;position:relative;overflow:hidden}
+    .banner:after{content:"✦";position:absolute;right:31%;top:-42px;color:#ffffff18;font-size:165px}.banner h1{font-size:clamp(24px,3.1vw,40px);line-height:1.13;letter-spacing:-1px;margin:2px 0 10px}.banner h1 b{color:var(--yellow)}.banner p{color:#ddd;margin:0;font-size:13px}.event-day{background:var(--yellow);color:var(--ink);border-radius:19px;min-width:134px;padding:12px 18px;text-align:center;z-index:1;transform:rotate(4deg);font-weight:900}.event-day strong{font-size:39px;display:block;line-height:1}
+    .app{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr);gap:21px;align-items:stretch}
+    .panel{background:rgba(255,255,255,.97);border:1px solid #ece6e0;border-radius:25px;box-shadow:var(--shadow);padding:22px}
+    .panel-title{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:16px}.panel-title h2{font-size:19px;line-height:1.3;margin:0}.eyebrow{font-size:11px;letter-spacing:1.4px;font-weight:900;color:var(--pink);text-transform:uppercase}
+    .wheel-panel{display:flex;flex-direction:column;align-items:center;padding-top:23px}.wheel-panel .panel-title{align-self:stretch}
+    .wheel-wrap{position:relative;width:min(100%,510px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin:0 auto}
+    .wheel-ring{position:absolute;inset:4%;border:15px solid var(--ink);box-shadow:0 10px 0 rgba(34,34,34,.12),0 24px 36px rgba(34,34,34,.16);border-radius:50%;background:var(--yellow)}
+    .wheel-canvas{position:absolute;width:90%;height:90%;border-radius:50%;display:block;filter:drop-shadow(0 4px 0 #fff7)}
+    .pointer{position:absolute;z-index:5;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:22px solid transparent;border-right:22px solid transparent;border-top:48px solid var(--ink);filter:drop-shadow(0 3px 2px #0004)}
+    .bolt{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:84px;height:84px;background:var(--ink);border:7px solid white;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;color:var(--yellow);font-weight:1000;font-size:18px;line-height:1.1;box-shadow:0 4px 10px #0005}.bolt span{color:#fff;font-size:11px;letter-spacing:1.5px}
+    .wheel-info{text-align:center;font-size:13px;color:var(--muted);padding:13px 7px 0}.wheel-info strong{color:var(--ink)}
+    .form-panel{display:flex;flex-direction:column;gap:15px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-size:12px;font-weight:850;color:#494047}.field input,.field select{border:1px solid #ddd8d3;border-radius:13px;background:#fff;min-height:48px;padding:11px 13px;width:100%;outline:none}.field input:focus,.field select:focus{border-color:var(--pink);box-shadow:0 0 0 3px #ff408d20}
+    .fieldrow{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mode-switch{display:grid;grid-template-columns:1fr 1fr;border-radius:14px;padding:5px;background:#f3f0ed;gap:4px}.mode-switch button{border:0;border-radius:10px;font-size:13px;font-weight:850;padding:12px 9px;background:transparent}.mode-switch button.active{background:#fff;box-shadow:0 2px 9px #00000016}.mode-switch button.active.real{background:#dff8eb;color:#076843}
+    .info-box{background:#fff5db;border:1px solid #f4e9bd;border-radius:14px;padding:11px 13px;font-size:12px;color:#715727}.info-box.real{background:#e9fff2;border-color:#c9ecd6;color:#256344}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{border-radius:14px;background:#f8f5f1;padding:11px}.stat strong{font-weight:950;font-size:22px;display:block;line-height:1.1}.stat span{font-size:11px;color:var(--muted)}
+    .spinbtn{border:0;background:var(--pink);color:#fff;border-radius:17px;min-height:62px;font-size:20px;font-weight:1000;letter-spacing:.1px;box-shadow:0 6px 0 #c52969,0 13px 17px #ff408d27;transition:transform .15s;align-self:stretch}.spinbtn:hover:enabled{transform:translateY(-2px)}.spinbtn:active:enabled{transform:translateY(4px);box-shadow:0 2px 0 #c52969}.spinbtn:disabled{box-shadow:none}
+    .notice{font-size:12px;color:#8e5b39;min-height:18px;margin-top:-3px}.notice.err{color:#c02656}.notice.ok{color:#147a59}
+    .wheel-panel .spinbtn{width:min(100%,470px);align-self:center;margin:20px auto 0;min-height:66px;touch-action:manipulation}
+    .wheel-panel .notice{width:min(100%,470px);text-align:center;margin:12px auto 0;min-height:19px}
+    .wheel-panel .wheel-info{padding-top:9px}
+    .bottom{margin-top:22px;display:grid;grid-template-columns:minmax(0,1.18fr) minmax(360px,.82fr);gap:21px}
+    .section-tabs{display:flex;gap:9px;margin-bottom:18px;flex-wrap:wrap}.tab{background:#f5f1ee;border:0;border-radius:11px;padding:10px 15px;font-size:13px;font-weight:850}.tab.active{background:var(--ink);color:#fff}
+    .item-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.gift{border:1px solid #eee5e0;border-radius:13px;padding:11px 13px;display:flex;align-items:center;gap:10px;min-width:0}.gift .gicon{width:36px;height:36px;flex:0 0 36px;border-radius:12px;background:#ffe7f0;display:grid;place-items:center;font-size:18px}.gift-main{min-width:0;flex:1}.gift strong{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gift small{color:var(--muted);font-size:11px}.qty{font-size:14px;font-weight:900;white-space:nowrap}.qty.zero{color:#b1a9ad;text-decoration:line-through}
+    .pending-points-header{background:#fff8d3;border:1px solid #f5e7a9;padding:12px;border-radius:13px;margin-bottom:12px;display:flex;flex-direction:column;gap:2px;font-size:13px}.pending-points-header small{color:#726030;font-size:11px}
+    .points-queue{display:grid;gap:8px;margin-bottom:14px}.points-row{padding:11px;border:1px solid #eae3dc;border-radius:12px;display:flex;justify-content:space-between;align-items:center;gap:10px}.points-row span{font-size:12px}.points-row b{font-size:13px}.points-row button{border:0;border-radius:9px;background:#222;color:#fff;font-size:12px;font-weight:800;min-height:40px;padding:7px 12px}.points-empty{font-size:12px;color:#177454;padding:8px 2px}
+    .tiny-view{font-size:11px;border:1px solid #efdde3;background:#fff4f8;border-radius:8px;padding:4px 7px;font-weight:800}.points-queue{max-height:490px;overflow:auto}
+    .audit{max-height:280px;overflow:auto}.audit-table{width:100%;border-collapse:collapse;font-size:12px}.audit-table th{text-align:left;background:#faf8f6;color:var(--muted);font-size:11px;padding:9px}.audit-table td{padding:9px;border-bottom:1px solid #f1ebe6}.muted{color:var(--muted)}
+    .actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{font-size:12px;padding:10px 12px}
+    .admin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;max-height:420px;overflow:auto;padding-right:4px}.admin-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #eee6df;border-radius:11px;padding:9px;font-size:12px}.admin-row b{font-size:12px;line-height:1.4;max-width:210px}.admin-row input{width:75px!important;min-height:36px!important;padding:6px!important;text-align:center}
+    .prize-manage-list{display:flex;flex-direction:column;gap:11px;margin:12px 0 16px}
+    .prize-edit{border:1px solid #eee4dc;background:#fff;border-radius:15px;padding:12px;display:grid;grid-template-columns:minmax(145px,2fr) 74px minmax(120px,1fr) 90px auto;align-items:end;gap:9px}
+    .prize-edit.archived{background:#f7f5f4;opacity:.8}
+    .prize-edit label,.prize-add label{font-size:11px;font-weight:850;color:#625a5d;display:block;margin-bottom:5px}
+    .prize-edit input,.prize-edit select,.prize-add input,.prize-add select{border:1px solid #ddd8d3;border-radius:9px;padding:8px;min-height:39px;width:100%;background:#fff;outline:none}
+    .prize-edit .item-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+    .prize-edit .item-actions button{border:1px solid #f0cad5;border-radius:8px;padding:9px 10px;background:#fff2f5;color:#a62a52;font-size:12px;font-weight:850}
+    .prize-edit .item-actions button.restore-btn{border-color:#b6e8d1;background:#e9fff2;color:#146543}
+    .prize-add{background:#fff9e7;border:1px solid #f4e8b8;border-radius:15px;padding:14px;margin-top:15px}
+    .prize-add h3{font-size:15px;margin:0 0 10px}
+    .prize-add-grid{display:grid;grid-template-columns:minmax(150px,2fr) 75px minmax(120px,1fr) 90px;gap:9px}
+    .manager-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+    .manager-actions button{font-weight:850}
+    .toggle-active{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:850;white-space:nowrap}
+    .toggle-active input{width:16px;height:16px;min-height:0}
+    .under-note{font-size:11px;color:var(--muted);margin-top:12px}.footer{margin:24px 3px 0;font-size:12px;color:#837980;line-height:1.65}
+    .overlay{position:fixed;inset:0;background:#22141bc4;z-index:20;display:none;align-items:center;justify-content:center;padding:20px}.overlay.show{display:flex}
+    .result{background:var(--cream);border-radius:28px;text-align:center;width:min(96vw,470px);padding:29px 26px;box-shadow:0 24px 100px #0005;animation:pop .45s both}.result .hero-emoji{font-size:68px;line-height:1}.result h2{font-size:27px;margin:10px 0 6px;line-height:1.25}.result p{margin:8px 0;color:#675e63}.result .prize{font-weight:1000;font-size:31px;color:var(--pink);margin:10px 0}.result-actions{display:flex;gap:9px;margin-top:22px}.result-actions button{flex:1;padding:13px;border:0;border-radius:12px;font-weight:900}.result .primary{background:var(--pink);color:#fff}.result .secondary{background:#fff;border:1px solid #e8dfe3}.result .receipt-line{padding:10px;font-size:12px;background:#fff;border-radius:11px;margin-top:12px}
+
+    /* V5: customer selects exact gift after winning its tier. */
+    .choose-card{width:min(95vw,580px);max-height:min(88dvh,780px);overflow:auto;background:var(--cream);border-radius:25px;padding:23px;box-shadow:0 24px 90px #0006}
+    .choose-card h2{font-size:25px;line-height:1.25;margin:5px 0 5px}.choose-card p{color:#6c5e64;font-size:13px;margin:4px 0 12px}
+    .choice-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:17px 0}
+    .choice-item{display:flex;align-items:center;text-align:left;gap:10px;border:2px solid #e7dee0;border-radius:16px;background:white;padding:13px;min-height:76px;color:var(--ink);width:100%;transition:border-color .15s,background .15s}
+    .choice-item.selected{border-color:var(--pink);background:#fff0f6;box-shadow:0 0 0 2px #ff408d1a}
+    .choice-item .choice-emoji{font-size:27px;width:36px;text-align:center;flex:0 0 36px}
+    .choice-item .choice-label{font-size:13px;font-weight:850;line-height:1.35;min-width:0;overflow-wrap:anywhere}
+    .choice-item .choice-stock{font-size:11px;color:#756d72;display:block;font-weight:650;margin-top:3px}
+    .choose-submit{background:var(--pink);color:#fff;border:0;border-radius:16px;min-height:59px;width:100%;font-weight:900;font-size:17px;margin-top:4px}
+    .choose-submit:disabled{background:#d8bac6;color:#fff;opacity:1}
+    .choice-guidance{background:#fff5dc;border-radius:12px;padding:9px 11px;font-size:12px;color:#79562e}
+    .choose-card .choose-title-icon{font-size:34px}.choose-card .receipt-line{font-size:12px;background:#fff;padding:9px;border-radius:10px;margin:8px 0}
+    @media(max-width:530px){.overlay{padding:10px}.choose-card{padding:16px;border-radius:20px;max-height:calc(100dvh - 25px)}.choice-list{grid-template-columns:1fr;gap:8px}.choice-item{min-height:66px;padding:10px 12px}.choose-submit{min-height:65px}}
+    @keyframes pop{0%{opacity:0;transform:scale(.8) translateY(25px)}100%{opacity:1;transform:scale(1) translateY(0)}}
+    .screen-only{}.print-only{display:none}
+    @media(max-width:970px){.prize-edit{grid-template-columns:1.5fr 70px 1fr 85px}.prize-edit .item-actions{grid-column:1/-1;justify-content:flex-start}}
+    @media(max-width:620px){.prize-edit{grid-template-columns:1fr 70px;gap:8px}.prize-edit .tier-field{grid-column:1}.prize-edit .qty-field{grid-column:2}.prize-add-grid{grid-template-columns:1fr 80px}.prize-add-grid .tier-field{grid-column:1}.prize-add-grid .qty-field{grid-column:2}}
+    @media(max-width:970px){.app,.bottom{grid-template-columns:1fr}.wheel-wrap{width:min(100%,530px)}.shell{padding:18px 13px 50px}.panel{padding:18px}.banner{padding:20px}.fieldrow{grid-template-columns:1fr 1fr}}
+
+    @media(max-width:530px){.wheel-panel .spinbtn{width:100%;min-height:66px;margin-top:14px;font-size:20px;border-radius:16px}.wheel-panel .notice{width:100%;margin-top:10px}.wheel-panel .wheel-info{font-size:12px;padding-top:7px}.wheel-panel{padding-bottom:16px}}
+    @media(max-width:530px){.event-day{display:none}.banner{border-radius:18px}.panel{border-radius:18px}.item-list,.admin-grid{grid-template-columns:1fr}.fieldrow{gap:8px}.field input,.field select{padding:10px}.brand{font-size:18px}.mark{width:45px;height:45px}.tag{font-size:10px;padding:7px 9px}.head-actions{gap:5px}.shell{padding:12px 10px 45px}.wheel-ring{border-width:11px}.pointer{border-left-width:17px;border-right-width:17px;border-top-width:37px}.bolt{width:68px;height:68px;font-size:15px}}
+    @media print{body{background:#fff}.screen-only,header,.banner,.app,.bottom,.footer,.overlay{display:none!important}.print-only{display:block!important;padding:26px;font:20px system-ui}.print-only h1{font-size:28px}.print-only p{margin:10px 0}}
+  </style>
+</head>
+<body>
+<div class="shell screen-only">
+  <header>
+    <div class="logo"><div class="mark">✦</div><div class="brand">ALL ABOUT PET<small>12.12 · SPIN & WIN POINTS</small></div></div>
+    <div class="head-actions"><span class="tag warn">V6 · Standalone / ทดสอบภายใน</span><span class="tag" id="todayLabel"></span><button class="smallbtn" id="exportTop">⬇ ส่งออกรายงาน</button></div>
+  </header>
+  <section class="banner">
+    <div><div class="eyebrow" style="color:var(--yellow)">IN-STORE EXCLUSIVE</div><h1>ช้อปแล้วหมุน <b>ลุ้นแต้ม & ของขวัญ!</b></h1><p>กิจกรรมเฉพาะหน้าร้าน • 50 แต้มแลกส่วนลดได้ 200 บาท • ทุกวงล้อมีรางวัล</p></div>
+    <div class="event-day"><small>DECEMBER</small><strong>12.12</strong><small>2569</small></div>
+  </section>
+  <main class="app">
+    <section class="panel wheel-panel">
+      <div class="panel-title"><div><div class="eyebrow">LET'S SPIN</div><h2 id="wheelTitle">วงล้อสาขาเอกมัย</h2></div><span class="tag" id="stockStatus">กำลังโหลด...</span></div>
+      <div class="wheel-wrap"><div class="wheel-ring"></div><canvas id="wheel" class="wheel-canvas" width="740" height="740" aria-label="วงล้อสุ่มรางวัล"></canvas><div class="pointer"></div><div class="bolt">12.12<span>SPIN</span></div></div>
+      <button type="button" id="spin" class="spinbtn" aria-describedby="notification">🎡 หมุนวงล้อทดลอง</button>
+      <div id="notification" class="notice" role="status" aria-live="polite">ทดลองหมุนได้ทันที ไม่ตัดสต็อก</div>
+      <div class="wheel-info">🔔 หมุนได้กลุ่มของรางวัลแล้ว <strong>ลูกค้าเลือกสินค้าในกลุ่มนั้นเอง</strong> • ช่องของหมดจะเปลี่ยนเป็น <strong>1 แต้ม</strong><br><strong>ทุกช่องมีโอกาสเท่ากัน</strong> จาก 12 ช่อง ณ เวลาที่หมุน</div>
+    </section>
+    <section class="panel form-panel">
+      <div><div class="eyebrow">STAFF COUNTER</div><div class="panel-title" style="margin:4px 0 0"><h2>รับสิทธิ์หมุนวงล้อ</h2></div></div>
+      <div class="field"><label for="branch">สาขา</label><select id="branch"><option value="ekkamai">เอกมัย — ของพรีเมียม</option><option value="chula">จุฬา — เป็ดยาง / ที่ตัก</option><option value="ramintra">รามอินทรา กม.9 — เป็ดยาง / ที่ตัก</option><option value="fashion">แฟชั่นไอส์แลนด์ — เป็ดยาง / ที่ตัก</option></select></div>
+      <div class="mode-switch"><button type="button" id="demoMode" class="active">✦ ทดลองหมุน</button><button type="button" id="recordMode">✓ บันทึกสิทธิ์จริง</button></div>
+      <div id="modeInfo" class="info-box">โหมดทดลอง: หมุนได้โดยไม่ตัดสต็อกและไม่บันทึกใบเสร็จ</div>
+      <div class="fieldrow"><div class="field"><label for="bill">เลขที่ใบเสร็จ *</label><input id="bill" maxlength="60" placeholder="เช่น EK-1212-001" autocomplete="off"></div><div class="field"><label for="amount">ยอดซื้อ (บาท) *</label><input id="amount" type="number" min="0" step="0.01" placeholder="1212"></div></div>
+      <div class="field"><label for="staff">ชื่อพนักงาน *</label><input id="staff" maxlength="60" placeholder="ชื่อพนักงาน" autocomplete="off"></div>
+      <div class="stats"><div class="stat"><strong id="quotaCount">30</strong><span>ของรางวัลคงเหลือ</span></div><div class="stat"><strong id="spinCount">0</strong><span>บันทึกใช้สิทธิ์แล้ว</span></div><div class="stat"><strong id="thresholdLabel">1,212</strong><span>ขั้นต่ำ/บิล (เสนอ)</span></div></div>
+      <div id="storageState" class="info-box" role="status">กำลังตรวจสอบการบันทึกข้อมูลบนเครื่อง…</div>
+      <div class="info-box">⚠ <strong>ไม่ต้องกรอกรหัสสมาชิก</strong> ใช้เลขใบเสร็จตรวจสอบสิทธิ์ซ้ำบนเครื่องนี้เท่านั้น ไม่เชื่อม POS หรือระบบสะสมแต้ม หากลูกค้าได้แต้ม พนักงานต้องบันทึกแต้มในระบบสมาชิกแยกต่างหาก แล้วกดรับรองในรายการแต้มรอดำเนินการ</div>
+    </section>
+  </main>
+  <section class="bottom">
+    <div class="panel"><div class="panel-title"><div><div class="eyebrow">PRIZE INVENTORY</div><h2>ของรางวัลประจำสาขา</h2></div><span class="tag" id="totalGiftLabel"></span></div><div class="item-list" id="inventoryList"></div><div class="under-note">* สต็อกตั้งต้นเป็นโควต้าที่เคยเสนอ ยังไม่ใช่ยอดตรวจนับจริง สามารถแก้ไขได้ในแท็บตั้งค่า</div></div>
+    <div class="panel"><div class="panel-title"><div><div class="eyebrow">OPERATIONS</div><h2>ข้อมูลกิจกรรม</h2></div></div>
+      <div class="section-tabs"><button class="tab active" data-tab="log">ประวัติการใช้สิทธิ์</button><button class="tab" data-tab="settings">ตั้งค่า / สต็อก</button><button class="tab" data-tab="prizes">🎁 จัดการของรางวัล</button></div>
+      <div id="logView"><div class="pending-points-header"><strong>⭐ แต้มรอพนักงานดำเนินการ <span id="pointsPendingCount">0</span> รายการ</strong><small>ไม่เชื่อมระบบแต้มจริง — พนักงานต้องเพิ่มแต้มเองก่อนกดยืนยัน</small></div><div id="pointsQueue" class="points-queue"></div><div class="audit"><table class="audit-table"><thead><tr><th>เวลา</th><th>เลขบิล</th><th>รางวัล</th><th>ดูผล</th></tr></thead><tbody id="logRows"><tr><td colspan="4" class="muted">ยังไม่มีประวัติ</td></tr></tbody></table></div><div class="actions" style="margin-top:15px"><button class="smallbtn" id="csv">⬇ CSV รายงาน</button><button class="smallbtn" id="backup">⬇ สำรอง JSON</button><button class="smallbtn" id="printLast">🖨 พิมพ์ผลล่าสุด</button></div></div>
+      <div id="settingsView" hidden>
+        <div class="fieldrow"><div class="field"><label for="threshold">ยอดซื้อขั้นต่ำ (บาท)</label><input id="threshold" type="number" min="0" step="1"></div><div class="field"><label for="dateSetting">วันที่กิจกรรม (YYYY-MM-DD)</label><input id="dateSetting" type="date"></div></div>
+        <p class="under-note">แก้ไขตัวเลขคงเหลือของสาขาที่เลือก การแก้ไขจะบันทึกประวัติการปรับสต็อกในไฟล์สำรอง JSON (ไม่มีระบบสิทธิ์แอดมิน)</p>
+        <div class="admin-grid" id="adminList"></div>
+        <div class="actions" style="margin-top:13px"><button class="smallbtn" id="saveSettings" style="background:var(--yellow);border-color:var(--yellow)">✓ บันทึกการตั้งค่า</button><button class="smallbtn" id="restore">⬆ นำเข้าข้อมูลสำรอง</button><input id="importFile" type="file" accept="application/json,.json" hidden></div>
+        <p class="under-note">รางวัลแบบแต้ม: 1, 2 หรือ 3 แต้ม • แต้มจะไม่เพิ่มเข้าระบบสมาชิกอัตโนมัติ • ต้องตรวจสอบข้อกำหนดกิจกรรมก่อนเปิดจริง</p>
+      </div>
+      <div id="prizesView" hidden>
+        <div class="info-box">เลือกสาขาด้านบนก่อนแก้ไข • เพิ่ม/เปลี่ยนชื่อ/จำนวน/ประเภทได้ที่นี่ • กดลบจะย้ายไปส่วนรายการที่ยกเลิกเพื่อรักษาประวัติ และกู้คืนได้</div>
+        <div id="prizeEditorList" class="prize-manage-list"></div>
+        <div class="manager-actions"><button id="savePrizes" class="smallbtn" style="background:var(--yellow);border-color:var(--yellow)">✓ บันทึกการแก้ไขรายการและจำนวน</button><button id="prizeBackup" class="smallbtn">⬇ สำรอง JSON ก่อนแก้</button></div>
+        <div class="prize-add">
+          <h3>＋ เพิ่มของรางวัลใหม่ให้สาขาที่เลือก</h3>
+          <div class="prize-add-grid">
+            <div><label for="newPrizeName">ชื่อของรางวัล</label><input id="newPrizeName" maxlength="80" placeholder="เช่น กระเป๋าผ้าของพรีเมียม"></div>
+            <div><label for="newPrizeEmoji">สัญลักษณ์</label><input id="newPrizeEmoji" maxlength="8" value="🎁"></div>
+            <div class="tier-field"><label for="newPrizeTier">ประเภทรางวัล</label><select id="newPrizeTier"></select></div>
+            <div class="qty-field"><label for="newPrizeQty">จำนวน (ชิ้น)</label><input id="newPrizeQty" type="number" min="0" max="99999" step="1" value="1"></div>
+          </div>
+          <div class="manager-actions"><button id="addPrize" class="smallbtn" style="background:var(--pink);color:white;border-color:var(--pink)">＋ เพิ่มรายการในสาขานี้</button></div>
+          <p class="under-note">รายการใหม่จะเป็นตัวเลือกให้ลูกค้าเลือกเองเมื่อหมุนได้กลุ่มนั้น โดยไม่เปลี่ยนสัดส่วนช่องวงล้อโดยอัตโนมัติ</p>
+        </div>
+        <div id="archivedPrizeBlock" hidden><h3 style="font-size:14px;margin:19px 0 7px">รายการที่ยกเลิก (กู้คืนได้)</h3><div id="archivedPrizes" class="prize-manage-list"></div></div>
+        <p class="under-note">⚠ ข้อมูลถูกบันทึกเฉพาะเบราว์เซอร์เครื่องนี้ ไม่มีการซิงก์สาขาและไม่มีสิทธิ์ผู้ดูแลแยกต่างหาก ควรสำรอง JSON ทุกครั้งก่อนเปลี่ยนรายการจริง</p>
+      </div>
+    </div>
+  </section>
+  <p class="footer">All About Pet · V6 Standalone pilot — ยังไม่อนุมัติเปิดใช้จริง ข้อมูลสาขาและสต็อกตั้งต้นเป็นแผนเสนอเท่านั้น ไม่เชื่อม POS หรือระบบแต้ม ไม่ซิงก์ข้ามเครื่องหรือเบราว์เซอร์ โปรดใช้เครื่องหลักเพียงเครื่องเดียวต่อสาขาและสำรอง JSON อย่างน้อยเมื่อสิ้นวัน</p>
+</div>
+<div class="overlay" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultHeading">
+  <div class="result"><div class="hero-emoji" id="resultEmoji">🎁</div><div class="eyebrow">CONGRATULATIONS!</div><h2 id="resultHeading">ยินดีด้วย!</h2><div class="prize" id="resultPrize"></div><p id="resultSub"></p><div class="receipt-line" id="resultReceipt"></div><div class="result-actions"><button id="closeResult" class="primary">ปิดและหมุนครั้งถัดไป</button><button id="printResult" class="secondary">🖨 พิมพ์</button></div></div>
+</div>
+
+<div class="overlay" id="chooseOverlay" role="dialog" aria-modal="true" aria-labelledby="chooseHeading">
+  <div class="choose-card">
+    <div class="eyebrow">CHOOSE YOUR GIFT</div>
+    <div class="choose-title-icon">🎁</div>
+    <h2 id="chooseHeading">คุณได้รับรางวัล!</h2>
+    <p id="chooseText">เลือกรางวัลจากกลุ่มที่หมุนได้</p>
+    <div class="receipt-line" id="chooseReceipt"></div>
+    <div class="choice-guidance">เลือกได้ 1 ชิ้นจากกลุ่มที่หมุนได้เท่านั้น • แสดงเฉพาะรายการที่มีสต็อก • ระบบตัดสต็อกเมื่อกดยืนยันรับรางวัล</div>
+    <div id="choiceList" class="choice-list" role="group" aria-label="เลือกรายการของรางวัล"></div>
+    <button id="chooseSubmit" type="button" class="choose-submit" disabled>เลือกรางวัลก่อนยืนยัน</button>
+    <button id="chooseManage" type="button" class="smallbtn" hidden style="width:100%;margin-top:10px">⚙ ให้พนักงานแก้สต็อกในกลุ่มนี้ (ไม่หมุนซ้ำ)</button>
+    <p style="text-align:center;font-size:11px;margin:11px 0 0">กรณีโหมดจริง หากปิดหน้าเว็บระหว่างเลือกรางวัล ระบบจะคืนรายการค้างให้เลือกเมื่อเปิดใหม่บนเครื่องเดิม</p>
+  </div>
+</div>
+<section class="print-only" id="printArea"></section>
+<script>
+(function(){
+'use strict';
+const KEY='aap_spin_1212_prototype_v1'; // Same key: retain local V5 records and inventory on this browser
+const receiptKey=v=>String(v||'').replace(/\s+/g,'').toUpperCase();
+const EKK_ITEMS=[
+  ['garfield_tray','ถาด Garfield × Nekko',3,1,'special','🎁'],
+  ['garfield_cup','แก้ว Garfield × Nekko',3,1,'special','🥤'],
+  ['toro_bag','กระเป๋าผ้า TORO',4,2,'special','👜'],
+  ['nekko_neck','หมอนรองคอ Nekko',3,1,'special','💗'],
+  ['garfield_orange','ของพรีเมียมผ้าสีส้ม Garfield',12,3,'basic','🧡'],
+  ['rc_bucket','ถัง Royal Canin',2,1,'grand','🏆'],
+  ['felix_blue','ของพรีเมียมผ้า Felix สีน้ำเงิน',7,2,'basic','💙'],
+  ['felix_pillow','หมอนแมว Felix',3,1,'special','🐱'],
+  ['purina_pinkbag','กระเป๋าชมพู Purina ONE',36,10,'basic','🛍️'],
+  ['proplan_bucket','ถัง Pro Plan',15,4,'grand','🏆'],
+  ['friskies_cushion','เบาะ/หมอน Friskies',5,2,'special','🛏️'],
+  ['purina_bed','เบาะนอน Purina ONE',5,2,'grand','🛏️']
+];
+const defaults={version:1,threshold:1212,eventDate:'2026-12-12',branches:{
+  ekkamai:{name:'เอกมัย',items:EKK_ITEMS.map(v=>({id:v[0],name:v[1],original:v[2],remaining:v[3],tier:v[4],emoji:v[5]}))},
+  chula:{name:'จุฬา',items:[{id:'duck',name:'เป็ดยาง',original:15,remaining:15,tier:'duck',emoji:'🦆'},{id:'scoop',name:'ที่ตักอาหาร',original:15,remaining:15,tier:'scoop',emoji:'🥄'}]},
+  ramintra:{name:'รามอินทรา กม.9',items:[{id:'duck',name:'เป็ดยาง',original:10,remaining:10,tier:'duck',emoji:'🦆'},{id:'scoop',name:'ที่ตักอาหาร',original:10,remaining:10,tier:'scoop',emoji:'🥄'}]},
+  fashion:{name:'แฟชั่นไอส์แลนด์',items:[{id:'duck',name:'เป็ดยาง',original:15,remaining:15,tier:'duck',emoji:'🦆'},{id:'scoop',name:'ที่ตักอาหาร',original:15,remaining:15,tier:'scoop',emoji:'🥄'}]}
+},records:[],adjustments:[]};
+const clone=x=>JSON.parse(JSON.stringify(x));
+let loadWarning='';
+function load(){try{const raw=localStorage.getItem(KEY);if(!raw)return clone(defaults);const parsed=JSON.parse(raw);if(parsed.version!==1 || !parsed.branches || !Array.isArray(parsed.records))throw Error('invalid');return parsed}catch(e){loadWarning='ตรวจพบข้อมูลเดิมเสียหายหรืออ่านไม่ได้ โปรดนำเข้าสำรอง JSON ก่อนบันทึกจริง เพื่อป้องกันข้อมูลสูญหาย';return clone(defaults)}}
+function canStore(){try{const k=KEY+'_check';localStorage.setItem(k,'1');const ok=localStorage.getItem(k)==='1';localStorage.removeItem(k);return ok}catch(e){return false}}
+const storageOK=canStore();
+let db=load(), branch='ekkamai', mode='demo', busy=false, rotation=0, currentResult=null, currentTab='log', pendingSelection=null, chosenGiftId=null;
+const el=id=>document.getElementById(id);
+const fmt=n=>Number(n).toLocaleString('th-TH',{maximumFractionDigits:2});
+const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeCSV=v=>'"'+String(v??'').replace(/^\s*[=+\-@]/,'\'$&').replace(/"/g,'""')+'"';
+const branchObj=()=>db.branches[branch];
+const visibleItems=()=>branchObj().items.filter(x=>!x.archived);
+const activeItems=()=>branchObj().items.filter(x=>!x.archived&&x.active!==false);
+const TIER_LABELS={basic:'ของทั่วไป',special:'ของพิเศษ',grand:'รางวัลใหญ่',duck:'เป็ดยาง',scoop:'ที่ตักอาหาร',extras:'ของรางวัลเพิ่มเติม'};
+function allowedTiers(){return branch==='ekkamai'?['basic','special','grand']:['duck','scoop','basic','special','grand']}
+function tierOptions(value){return allowedTiers().map(t=>`<option value="${t}" ${t===value?'selected':''}>${TIER_LABELS[t]}</option>`).join('')}
+function activeStock(){return activeItems().reduce((n,x)=>n+x.remaining,0)}
+function store(){if(loadWarning){alert(loadWarning);return false}try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch(e){alert('ไม่สามารถบันทึกข้อมูลในเบราว์เซอร์ได้ โปรดสำรองข้อมูลหรือเปลี่ยนเบราว์เซอร์');return false}}
+const pickInt=max=>{if(max<=0)throw Error('no options');if(window.crypto && crypto.getRandomValues){let z=new Uint32Array(1);let limit=Math.floor(4294967296/max)*max;do{crypto.getRandomValues(z)}while(z[0]>=limit);return z[0]%max}return Math.floor(Math.random()*max)};
+function inventory(tier){return activeItems().filter(x=>(tier==='extras'?['basic','special','grand'].includes(x.tier):x.tier===tier)&&x.remaining>0)}
+function slots(){const bonus=branch==='ekkamai'?['basic','special','grand']:['duck','scoop',inventory('extras').length?'extras':'p3'];const basic=['p1','p2','p1','p2','p1','p3','p1','p2','p3',...bonus];return basic.map(v=>!v.startsWith('p')&&!inventory(v).length?'p1':v)}
+const definitions={p1:{label:'1 แต้ม',color:'#FFFF67',text:'#222222',emoji:'⭐'},p2:{label:'2 แต้ม',color:'#FF88B4',text:'#222222',emoji:'⭐'},p3:{label:'3 แต้ม',color:'#C9B6FF',text:'#222222',emoji:'⭐'},basic:{label:'ของทั่วไป',color:'#BDF4DA',text:'#222222',emoji:'🎁'},special:{label:'ของพิเศษ',color:'#FFC45F',text:'#222222',emoji:'🎁'},grand:{label:'รางวัลใหญ่',color:'#FF408D',text:'#fff',emoji:'🏆'},duck:{label:'เป็ดยาง',color:'#BDF4DA',text:'#222222',emoji:'🦆'},scoop:{label:'ที่ตัก',color:'#FFC45F',text:'#222222',emoji:'🥄'},extras:{label:'ของรางวัลเพิ่มเติม',color:'#FF408D',text:'#fff',emoji:'🎁'}};
+const canvas=el('wheel'),ctx=canvas.getContext('2d');
+function drawWheel(){const S=canvas.width, cx=S/2, r=S/2-4, list=slots();ctx.clearRect(0,0,S,S);for(let i=0;i<list.length;i++){
+  const d=definitions[list[i]], start=-Math.PI/2+i*Math.PI*2/list.length,end=-Math.PI/2+(i+1)*Math.PI*2/list.length,center=(start+end)/2;
+  ctx.beginPath();ctx.moveTo(cx,cx);ctx.arc(cx,cx,r,start,end);ctx.closePath();ctx.fillStyle=d.color;ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
+  const tx=cx+Math.cos(center)*r*.70,ty=cx+Math.sin(center)*r*.70;
+  ctx.save();ctx.translate(tx,ty);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=d.text;ctx.font='900 25px system-ui, Tahoma';ctx.fillText(d.label,0,5,125);ctx.restore();
+}
+  ctx.beginPath();ctx.arc(cx,cx,r-5,0,2*Math.PI);ctx.lineWidth=9;ctx.strokeStyle='#22222220';ctx.stroke();
+}
+function showMessage(msg,type=''){el('notification').textContent=msg;el('notification').className='notice '+type}
+function refresh(redraw=true){el('wheelTitle').textContent='วงล้อสาขา'+branchObj().name;let gifts=activeStock(),records=db.records.filter(r=>r.branch===branch);
+  el('quotaCount').textContent=fmt(gifts);el('spinCount').textContent=fmt(records.length);el('thresholdLabel').textContent=fmt(db.threshold);el('totalGiftLabel').textContent=fmt(gifts)+' ชิ้น';el('stockStatus').textContent='ของคงเหลือ '+fmt(gifts)+' ชิ้น';
+  el('todayLabel').textContent='วันที่จัด 12 ธ.ค. 2569';el('inventoryList').innerHTML=activeItems().map(x=>`<div class="gift"><span class="gicon">${x.emoji}</span><div class="gift-main"><strong title="${escapeHTML(x.name)}">${escapeHTML(x.name)}</strong><small>${TIER_LABELS[x.tier]||'ของแถม'}</small></div><span class="qty ${x.remaining===0?'zero':''}">${fmt(x.remaining)} ชิ้น</span></div>`).join('');
+  const pendingPoints=records.filter(r=>r.points>0&&r.pointsStatus!=='done');
+  el('pointsPendingCount').textContent=fmt(pendingPoints.length);
+  el('pointsQueue').innerHTML=pendingPoints.length?pendingPoints.slice().reverse().map(r=>`<div class="points-row"><span><b>${escapeHTML(r.receipt)}</b><br>${escapeHTML(r.points)} แต้ม · ${escapeHTML(r.staff)}</span><button type="button" data-confirm-point="${escapeHTML(r.id)}">✓ เพิ่มแต้มแล้ว</button></div>`).join(''):'<div class="points-empty">ไม่มีรายการแต้มที่ค้างในสาขานี้</div>';
+  el('logRows').innerHTML=records.length?records.slice().reverse().slice(0,80).map(r=>`<tr><td>${escapeHTML(new Date(r.time).toLocaleString('th-TH',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))}</td><td>${escapeHTML(r.receipt)}</td><td>${escapeHTML(r.prize)}${r.points>0?' · '+(r.pointsStatus==='done'?'แต้มดำเนินการแล้ว':'แต้มรอดำเนินการ'):''}</td><td><button type="button" class="tiny-view" data-view-result="${escapeHTML(r.id)}">ดูผล</button></td></tr>`).join(''):'<tr><td colspan="4" class="muted">ยังไม่มีประวัติ</td></tr>';
+  if(redraw)drawWheel();if(currentTab==='settings')renderSettings();if(currentTab==='prizes')renderPrizes();
+}
+function renderSettings(){el('threshold').value=db.threshold;el('dateSetting').value=db.eventDate||'2026-12-12';el('adminList').innerHTML=visibleItems().map(x=>`<div class="admin-row"><b>${escapeHTML(x.name)}</b><input aria-label="จำนวนคงเหลือ ${escapeHTML(x.name)}" type="number" min="0" max="99999" step="1" data-item="${escapeHTML(x.id)}" value="${x.remaining}"></div>`).join('')}
+function renderPrizes(){
+  const rows=visibleItems();
+  el('prizeEditorList').innerHTML=rows.length?rows.map(x=>`<div class="prize-edit" data-edit-id="${escapeHTML(x.id)}">
+    <div><label>ชื่อของรางวัล</label><input data-field="name" maxlength="80" value="${escapeHTML(x.name)}"></div>
+    <div><label>ไอคอน</label><input data-field="emoji" maxlength="8" value="${escapeHTML(x.emoji||'🎁')}"></div>
+    <div class="tier-field"><label>ประเภท</label><select data-field="tier">${tierOptions(x.tier)}</select></div>
+    <div class="qty-field"><label>จำนวนคงเหลือ</label><input data-field="remaining" type="number" step="1" min="0" max="99999" value="${x.remaining}"></div>
+    <div class="item-actions"><label class="toggle-active"><input type="checkbox" data-field="active" ${x.active===false?'':'checked'}>ใช้งาน</label><button type="button" data-remove-id="${escapeHTML(x.id)}">ลบ</button></div>
+  </div>`).join(''):'<p class="under-note">ยังไม่มีของรางวัลในสาขานี้ เพิ่มรายการใหม่ได้ด้านล่าง</p>';
+  el('newPrizeTier').innerHTML=tierOptions(allowedTiers()[0]);
+  const archived=branchObj().items.filter(x=>x.archived);
+  el('archivedPrizeBlock').hidden=!archived.length;
+  el('archivedPrizes').innerHTML=archived.map(x=>`<div class="prize-edit archived"><strong>${escapeHTML(x.name)}</strong><span>${escapeHTML(x.emoji||'🎁')}</span><span>${escapeHTML(TIER_LABELS[x.tier]||x.tier)}</span><span>${fmt(x.remaining)} ชิ้น</span><div class="item-actions"><button type="button" class="restore-btn" data-restore-id="${escapeHTML(x.id)}">↩ กู้คืน</button></div></div>`).join('');
+}
+function parseQty(raw){if(raw==='' || raw===null)return null;const n=Number(raw);return Number.isInteger(n)&&n>=0&&n<=99999?n:null}
+function appendAudit(type,item,details={}){db.adjustments.push({time:new Date().toISOString(),branch,type,item:item.id,itemName:item.name,...details})}
+function savePrizes(){if(busy)return;
+  const edits=[...el('prizeEditorList').querySelectorAll('[data-edit-id]')].map(row=>{
+    const fld=x=>row.querySelector(`[data-field="${x}"]`);
+    return {id:row.dataset.editId,name:fld('name').value.trim(),emoji:fld('emoji').value.trim()||'🎁',tier:fld('tier').value,remaining:parseQty(fld('remaining').value),active:fld('active').checked};
+  });
+  if(edits.some(x=>!x.name||x.name.length>80||x.remaining===null||!allowedTiers().includes(x.tier))){alert('กรุณาระบุชื่อ ประเภท และจำนวนเต็ม 0–99,999 ให้ถูกต้อง');return}
+  const names=edits.map(x=>x.name.toLocaleLowerCase('th-TH'));
+  if(new Set(names).size!==names.length){alert('ไม่สามารถตั้งชื่อของรางวัลซ้ำกันในสาขาเดียวกัน');return}
+  const before=clone(db);let changes=0;
+  for(const edit of edits){const x=branchObj().items.find(q=>q.id===edit.id&&!q.archived);if(!x)continue;
+    const old={name:x.name,emoji:x.emoji,tier:x.tier,remaining:x.remaining,active:x.active!==false};
+    if(Object.entries(edit).some(([k,v])=>k!=='id'&&v!==old[k])){
+      x.name=edit.name;x.emoji=edit.emoji;x.tier=edit.tier;x.remaining=edit.remaining;x.active=edit.active;
+      appendAudit('edit',x,{from:old,to:{name:x.name,emoji:x.emoji,tier:x.tier,remaining:x.remaining,active:x.active}});changes++;
+    }
+  }
+  if(!store()){db=before;return}refresh();alert(changes?'บันทึกการแก้ไข '+changes+' รายการแล้ว (เฉพาะเครื่องนี้)':'ไม่มีข้อมูลเปลี่ยนแปลง');
+}
+function addPrize(){if(busy)return;
+  const name=el('newPrizeName').value.trim(),emoji=el('newPrizeEmoji').value.trim()||'🎁',tier=el('newPrizeTier').value,remaining=parseQty(el('newPrizeQty').value);
+  if(!name||name.length>80||remaining===null||!allowedTiers().includes(tier)){alert('กรุณากรอกชื่อ ประเภท และจำนวนเต็ม 0–99,999 ให้ถูกต้อง');return}
+  if(visibleItems().some(x=>x.name.toLocaleLowerCase('th-TH')===name.toLocaleLowerCase('th-TH'))){alert('มีของรางวัลชื่อนี้ในสาขาแล้ว กรุณาแก้ไขรายการเดิม');return}
+  const before=clone(db);
+  const id='custom_'+Date.now().toString(36)+'_'+pickInt(1000000).toString(36);
+  const item={id,name,emoji,tier,original:remaining,remaining,active:true};
+  branchObj().items.push(item);appendAudit('create',item,{to:clone(item)});
+  if(!store()){db=before;return}refresh();el('newPrizeName').value='';el('newPrizeQty').value='1';showMessage('เพิ่มรางวัล '+name+' ให้สาขา'+branchObj().name+' แล้ว','ok');alert('เพิ่มรางวัลสำเร็จในสาขา'+branchObj().name+' (เฉพาะเครื่องนี้)');
+}
+function archivePrize(id){if(busy)return;
+  const x=branchObj().items.find(q=>q.id===id&&!q.archived);if(!x)return;
+  const count=db.records.filter(r=>r.branch===branch&&r.giftId===id).length;
+  if(!confirm(`ลบ “${x.name}” จากของรางวัลสาขา${branchObj().name} หรือไม่?\n\nรายการจะถูกย้ายไปส่วนรายการที่ยกเลิกและไม่ถูกสุ่มอีก (ประวัติการหมุน ${count} รายการจะคงอยู่)`))return;
+  const before=clone(db);appendAudit('archive',x,{previousRemaining:x.remaining,previousActive:x.active!==false});x.archived=true;x.active=false;
+  if(!store()){db=before;return}refresh();showMessage('ยกเลิกของรางวัล '+x.name+' แล้ว สามารถกู้คืนได้','ok');
+}
+function restorePrize(id){if(busy)return;
+  const x=branchObj().items.find(q=>q.id===id&&q.archived);if(!x)return;
+  if(visibleItems().some(y=>y.name.toLocaleLowerCase('th-TH')===x.name.toLocaleLowerCase('th-TH'))){alert('มีรายการชื่อเดียวกันอยู่แล้ว เปลี่ยนชื่อรายการใหม่ก่อนกู้คืน');return}
+  if(!confirm('กู้คืนรายการ “'+x.name+'” กลับเข้าสู่ของรางวัลสาขา'+branchObj().name+' โดยใช้จำนวนคงเหลือเดิม '+x.remaining+' ชิ้นหรือไม่?'))return;
+  const before=clone(db);x.archived=false;x.active=true;appendAudit('restore',x,{remaining:x.remaining});
+  if(!store()){db=before;return}refresh();showMessage('กู้คืนของรางวัล '+x.name+' แล้ว','ok');
+}
+function changeMode(m){if(busy)return;if(m==='record'){
+  if(!storageOK||loadWarning){alert(!storageOK?'เบราว์เซอร์นี้ไม่อนุญาตให้บันทึกข้อมูลถาวร ห้ามเปิดโหมดบันทึกจริง กรุณาเปิดไฟล์ใน Chrome / Edge ปกติบนเครื่องหลัก':loadWarning);return}
+  const msg='โหมดบันทึกจะตัดสต็อกจริงในเบราว์เซอร์เครื่องนี้ กรุณายืนยันว่าได้รับอนุมัติกติกาและตรวจสอบสิทธิ์ตามใบเสร็จแล้ว\n\nโปรแกรมนี้ไม่ได้ตรวจสอบใบเสร็จกับ POS หรือเพิ่มแต้มให้สมาชิกอัตโนมัติ';
+  if(!window.confirm(msg))return;
+}mode=m;el('demoMode').classList.toggle('active',m==='demo');el('recordMode').classList.toggle('active',m==='record');el('recordMode').classList.toggle('real',m==='record');el('modeInfo').className='info-box '+(m==='record'?'real':'');el('modeInfo').textContent=m==='record'?'โหมดบันทึก: ใช้ใบเสร็จ 1 ครั้ง/สาขา หักของแถมและบันทึกประวัติบนเครื่องนี้':'โหมดทดลอง: หมุนได้โดยไม่ตัดสต็อกและไม่บันทึกใบเสร็จ';el('spin').textContent=m==='record'?'🎡 หมุนและบันทึกสิทธิ์':'🎡 หมุนวงล้อทดลอง';showMessage(m==='record'?'กรุณาตรวจใบเสร็จและยอดซื้อก่อนหมุน':'ทดลองได้ทันที ไม่หักสต็อก',m==='record'?'ok':'')}
+function choosePrize(type){
+  if(type.startsWith('p')){const n=Number(type.slice(1));return {name:n+' แต้มสมาชิก',emoji:'⭐',points:n,giftId:null,tier:type}}
+  const pool=inventory(type);
+  if(!pool.length)return {name:'1 แต้มสมาชิก',emoji:'⭐',points:1,giftId:null,tier:'p1'};
+  // Fixed single-item tiers (duck/scoop) are awarded directly. For a grouped tier,
+  // let the customer choose the exact item after the wheel stops.
+  if(!['duck','scoop'].includes(type))return {choose:true,tier:type};
+  const item=pool[0];return {name:item.name,emoji:item.emoji,points:0,giftId:item.id,tier:type};
+}
+function setSpinControls(disabled){
+  for(const id of ['spin','branch','demoMode','recordMode'])el(id).disabled=disabled;
+}
+function commitAward(prize,checked,recordMode){
+  const row={id:'R'+Date.now()+'-'+pickInt(999999),time:new Date().toISOString(),branch,
+    receipt:recordMode?checked.receipt:'ทดลอง ไม่บันทึก',amount:recordMode?checked.amount:0,
+    staff:recordMode?checked.staff:'-',prize:prize.name,points:prize.points||0,giftId:prize.giftId||null,tier:prize.tier,
+    pointsStatus:recordMode&&prize.points>0?'pending':'none'};
+  if(recordMode){
+    if(db.records.some(r=>r.branch===branch&&receiptKey(r.receipt)===receiptKey(row.receipt)))return false;
+    const before=clone(db);
+    if(prize.giftId){
+      const item=branchObj().items.find(x=>x.id===prize.giftId&&!x.archived&&x.active!==false&&x.remaining>0);
+      if(!item)return false;
+      item.remaining--;
+    }
+    db.records.push(row);delete db.pendingSpin;
+    db.unseenResult={rowId:row.id}; // recover award if page reloads before animation finishes
+    if(!store()){db=before;return false}
+  }
+  currentResult={...row,emoji:prize.emoji,mode:recordMode?'record':'demo',branchName:branchObj().name};
+  return true;
+}
+function showChoose(){
+  if(!pendingSelection)return;
+  const tier=pendingSelection.tier,options=inventory(tier);
+  chosenGiftId=null;
+  el('chooseHeading').textContent='ได้กลุ่ม “'+(TIER_LABELS[tier]||'ของพิเศษ')+'”';
+  el('chooseText').textContent='เลือกของรางวัลที่ต้องการ 1 ชิ้น จากสาขา'+branchObj().name;
+  el('chooseReceipt').textContent=pendingSelection.mode==='record'?'ใบเสร็จ '+pendingSelection.checked.receipt+' • สาขา'+branchObj().name:'โหมดทดลอง • ไม่มีการตัดสต็อก';
+  el('choiceList').innerHTML=options.map(item=>`<button type="button" class="choice-item" data-choice-id="${escapeHTML(item.id)}" aria-pressed="false"><span class="choice-emoji">${escapeHTML(item.emoji||'🎁')}</span><span class="choice-label">${escapeHTML(item.name)}<span class="choice-stock">เหลือ ${fmt(item.remaining)} ชิ้น</span></span></button>`).join('') || '<div class="info-box">รางวัลในกลุ่มนี้หมดแล้ว กรุณาแจ้งพนักงานตรวจสต็อก ไม่ควรหมุนซ้ำ</div>';
+  el('chooseSubmit').disabled=true;
+  el('chooseSubmit').textContent='เลือกรางวัลก่อนยืนยัน';
+  el('chooseManage').hidden=options.length>0;
+  el('chooseOverlay').classList.add('show');
+  setSpinControls(true);
+  busy=true;
+}
+function finalizeChoice(){
+  if(!pendingSelection||!chosenGiftId)return;
+  const tier=pendingSelection.tier;
+  const item=inventory(tier).find(x=>x.id===chosenGiftId);
+  if(!item){showChoose();return}
+  const real=pendingSelection.mode==='record';
+  const prize={name:item.name,emoji:item.emoji||'🎁',points:0,giftId:item.id,tier};
+  if(!commitAward(prize,pendingSelection.checked,real)){
+    alert('ไม่สามารถบันทึกหรือหักสต็อกได้ กรุณาตรวจสอบข้อมูลก่อนยืนยันอีกครั้ง');return;
+  }
+  pendingSelection=null;chosenGiftId=null;
+  el('chooseOverlay').classList.remove('show');
+  busy=false;setSpinControls(false);refresh();showResult();
+  showMessage(real?'บันทึกการเลือกรางวัลและตัดสต็อก 1 ชิ้นแล้ว':'ทดลองเลือกรางวัลแล้ว ไม่มีการตัดสต็อก','ok');
+}
+function resumePending(){
+  const p=db.pendingSpin;
+  if(!p||!db.branches[p.branch]||!p.tier||!p.receipt)return;
+  branch=p.branch;el('branch').value=branch;
+  mode='record';
+  el('demoMode').classList.remove('active');el('recordMode').classList.add('active','real');
+  el('modeInfo').className='info-box real';
+  el('modeInfo').textContent='มีรางวัลที่หมุนได้แล้วรอลูกค้าเลือกของ กรุณายืนยันให้เสร็จก่อนเริ่มบิลใหม่';
+  el('spin').textContent='รอเลือกรางวัลเดิม';
+  el('bill').value=p.receipt;el('amount').value=p.amount;el('staff').value=p.staff;
+  pendingSelection={tier:p.tier,mode:'record',checked:{receipt:p.receipt,amount:p.amount,staff:p.staff}};
+  showChoose();showMessage('พบรายการหมุนที่ยังไม่ยืนยันรางวัล กรุณาเลือกของเดิม','err');
+}
+function validate(){const receipt=receiptKey(el('bill').value),amount=Number(el('amount').value),staff=el('staff').value.trim();
+  if(!receipt||!el('amount').value.trim()||!staff)return {error:'กรุณากรอกเลขใบเสร็จ ยอดซื้อ และชื่อพนักงานให้ครบ',field:!receipt?'bill':!el('amount').value.trim()?'amount':'staff'};
+  if(!Number.isFinite(amount)||amount<db.threshold)return {error:`ยอดซื้อต้องถึง ${fmt(db.threshold)} บาท/บิล (ค่าเกณฑ์ยังเป็นข้อเสนอ)`,field:'amount'};
+  if(db.records.some(r=>r.branch===branch&&receiptKey(r.receipt)===receipt))return {error:'ใบเสร็จนี้ใช้สิทธิ์ไปแล้วในสาขานี้',field:'bill'};
+  if(db.pendingSpin&&db.pendingSpin.branch===branch&&receiptKey(db.pendingSpin.receipt)===receipt)return {error:'ใบเสร็จนี้มีรายการหมุนที่ยังเลือกของไม่เสร็จ',field:'bill'};
+  return {receipt,amount,staff};
+}
+function spin(){
+  if(busy||db.pendingSpin){if(db.pendingSpin)resumePending();return}
+  const checked=mode==='record'?validate():{};
+  if(checked.error){showMessage(checked.error,'err');if(checked.field)el(checked.field).focus();return}
+  const options=slots(),index=pickInt(options.length),prize=choosePrize(options[index]);
+  if(prize.choose){
+    pendingSelection={tier:prize.tier,mode,checked};
+    if(mode==='record'){
+      // Save a pending entitlement before animation. A refresh must not re-roll it.
+      db.pendingSpin={branch,tier:prize.tier,receipt:checked.receipt,amount:checked.amount,staff:checked.staff,time:new Date().toISOString()};
+      if(!store()){delete db.pendingSpin;pendingSelection=null;return}
+    }
+  }else if(!commitAward(prize,checked,mode==='record')){
+    showMessage('ไม่สามารถบันทึกผลการหมุนได้ กรุณาตรวจสอบสต็อกหรือเลขใบเสร็จ','err');return;
+  }
+  busy=true;setSpinControls(true);showMessage('กำลังหมุนวงล้อ…','ok');
+  const per=360/options.length,current=((rotation%360)+360)%360,goal=((360-((index+.5)*per))%360+360)%360;
+  const diff=((goal-current)+360)%360;
+  rotation+=360*6+diff;
+  canvas.style.transition='transform 6100ms cubic-bezier(.13,.72,.12,1)';
+  requestAnimationFrame(()=>{canvas.style.transform=`rotate(${rotation}deg)`});
+  setTimeout(()=>{
+    refresh(false);
+    if(prize.choose){showChoose();showMessage('หมุนได้กลุ่มรางวัลแล้ว กรุณาให้ลูกค้าเลือกของก่อนยืนยัน','ok');return}
+    busy=false;setSpinControls(false);showResult();
+    showMessage(mode==='record'?'บันทึกผลสำเร็จแล้ว กรุณามอบรางวัลหรือเพิ่มแต้มในระบบสมาชิก':'ทดลองเสร็จแล้ว ไม่มีการตัดของหรือบันทึกสิทธิ์','ok');
+  },6350);
+}
+function confirmPoints(id){
+  if(busy||db.pendingSpin){alert('กรุณาทำรายการหมุนที่ค้างอยู่ให้เสร็จก่อน');return}
+  const r=db.records.find(x=>x.id===id&&x.branch===branch&&x.points>0);
+  if(!r||r.pointsStatus==='done')return;
+  if(!confirm('ยืนยันว่าได้เพิ่ม '+r.points+' แต้มในระบบสมาชิกแยกต่างหากให้ลูกค้าของใบเสร็จ '+r.receipt+' แล้วจริงหรือไม่?\n\nโปรแกรมวงล้อไม่ได้เพิ่มแต้มให้อัตโนมัติ'))return;
+  const before=clone(db);
+  r.pointsStatus='done';r.pointsConfirmedAt=new Date().toISOString();r.pointsConfirmedBy=el('staff').value.trim()||r.staff;
+  db.adjustments.push({time:r.pointsConfirmedAt,branch,type:'confirm_points_manual',receipt:r.receipt,recordId:r.id,points:r.points,staff:r.pointsConfirmedBy});
+  if(!store()){db=before;return}
+  refresh();showMessage('บันทึกการรับรองการเพิ่มแต้มของบิล '+r.receipt+' แล้ว','ok');
+}
+function viewRecordedResult(id){
+  if(busy||db.pendingSpin){alert('กรุณาทำรายการหมุนที่ค้างอยู่ให้เสร็จก่อน');return}
+  const r=db.records.find(x=>x.id===id&&x.branch===branch);if(!r)return;
+  currentResult={...r,emoji:r.points?'⭐':(branchObj().items.find(x=>x.id===r.giftId)?.emoji||'🎁'),mode:'record',branchName:branchObj().name};
+  showResult();
+}
+function recoverUnseen(){
+  const marker=db.unseenResult;
+  if(!marker||!marker.rowId||db.pendingSpin)return;
+  const r=db.records.find(x=>x.id===marker.rowId);
+  if(!r){delete db.unseenResult;store();return}
+  branch=r.branch;el('branch').value=branch;
+  currentResult={...r,emoji:r.points?'⭐':(branchObj().items.find(x=>x.id===r.giftId)?.emoji||'🎁'),mode:'record',branchName:branchObj().name};
+  mode='record';el('demoMode').classList.remove('active');el('recordMode').classList.add('active','real');
+  el('modeInfo').className='info-box real';el('modeInfo').textContent='ระบบกู้ผลหมุนที่บันทึกแล้วกลับมาได้ — ไม่ต้องหมุนซ้ำ';
+  el('spin').textContent='🎡 หมุนและบันทึกสิทธิ์';
+  refresh();showResult();showMessage('พบผลหมุนที่บันทึกแล้วก่อนปิดหน้าจอ แสดงผลเดิมโดยไม่หมุนซ้ำ','ok');
+}
+function showResult(){const r=currentResult;if(!r)return;
+  if(r.mode==='record'&&db.unseenResult?.rowId===r.id){delete db.unseenResult;store()}
+el('resultEmoji').textContent=r.emoji;el('resultPrize').textContent=r.prize;el('resultSub').textContent=r.points?(r.mode==='record'?'พนักงานต้องเพิ่ม '+r.points+' แต้มในระบบสมาชิกแยกต่างหาก แล้วกดยืนยันในรายการแต้มรอดำเนินการ':'ผลตัวอย่างแต้ม '+r.points+' แต้ม ไม่บันทึกจริง'):'กรุณามอบของรางวัลตามชื่อที่ปรากฏ';el('resultReceipt').textContent='สาขา'+r.branchName+' · '+(r.mode==='demo'?'ทดลอง ไม่มีการหักสต็อก':'เลขที่ใบเสร็จ '+r.receipt);el('resultHeading').textContent=r.mode==='demo'?'ตัวอย่างผลการหมุน':'ยินดีด้วย! คุณได้รับ';el('resultOverlay').classList.add('show');setPrint(r)}
+function setPrint(r){el('printArea').innerHTML=`<h1>ALL ABOUT PET · 12.12 SPIN & WIN</h1><p><strong>สาขา:</strong> ${escapeHTML(r.branchName)}</p><p><strong>เลขที่ใบเสร็จ:</strong> ${escapeHTML(r.receipt)}</p><p><strong>รางวัล:</strong> ${escapeHTML(r.prize)}</p><p><strong>พนักงาน:</strong> ${escapeHTML(r.staff)}</p><p><strong>เวลา:</strong> ${escapeHTML(new Date(r.time).toLocaleString('th-TH'))}</p><p>${r.mode==='demo'?'*** ตัวอย่าง ไม่ใช่สิทธิ์รับรางวัล ***':'กรุณาตรวจสอบการส่งมอบรางวัล / เพิ่มแต้มในระบบสมาชิก'}</p>`}
+function csvExport(){const cols=['เวลา','สาขา','เลขใบเสร็จ','ยอดซื้อ','พนักงาน','รางวัล','แต้ม','รหัสของรางวัล','สถานะแต้ม','ผู้ยืนยันแต้ม','เวลายืนยันแต้ม'];const rows=db.records.map(r=>[r.time,db.branches[r.branch]?.name||r.branch,r.receipt,r.amount,r.staff,r.prize,r.points,r.giftId||'',r.points>0?(r.pointsStatus==='done'?'เพิ่มแต้มแล้ว':'รอเพิ่มแต้ม'):'ไม่เกี่ยวข้อง',r.pointsConfirmedBy||'',r.pointsConfirmedAt||'']);const text='\ufeff'+[cols,...rows].map(r=>r.map(safeCSV).join(',')).join('\r\n');download('AAP_12-12_Spin_Log_'+datefile()+'.csv',text,'text/csv;charset=utf-8')}
+function datefile(){return new Date().toISOString().slice(0,10)}
+function download(name,content,mime){const blob=new Blob([content],{type:mime}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function jsonBackup(){download('AAP_12-12_Spin_Backup_'+datefile()+'.json',JSON.stringify(db,null,2),'application/json;charset=utf-8')}
+function saveSettings(){if(busy)return;let threshold=Number(el('threshold').value),date=el('dateSetting').value;if(!Number.isInteger(threshold)||threshold<0||threshold>100000000){alert('ยอดซื้อขั้นต่ำไม่ถูกต้อง');return}if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){alert('วันที่กิจกรรมไม่ถูกต้อง');return}
+  const edits=[...el('adminList').querySelectorAll('input[data-item]')].map(input=>({id:input.dataset.item,n:Number(input.value)}));if(edits.some(x=>!Number.isInteger(x.n)||x.n<0||x.n>99999)){alert('จำนวนคงเหลือต้องเป็นจำนวนเต็มตั้งแต่ 0 ถึง 99,999');return}
+  const before=clone(db);db.threshold=threshold;db.eventDate=date;edits.forEach(x=>{let item=branchObj().items.find(y=>y.id===x.id);if(item&&item.remaining!==x.n){db.adjustments.push({time:new Date().toISOString(),branch,item:x.id,from:item.remaining,to:x.n});item.remaining=x.n}});
+  if(!store()){db=before;return}refresh();showMessage('บันทึกการตั้งค่าและจำนวนคงเหลือแล้ว','ok');alert('บันทึกเรียบร้อย (ข้อมูลยังอยู่เฉพาะเครื่องนี้)')}
+function restoreFile(file){if(busy||db.pendingSpin){alert('ยังมีการหมุนหรือเลือกรางวัลค้างอยู่ กรุณาทำรายการให้เสร็จก่อนนำเข้าข้อมูล');return}const reader=new FileReader();reader.onload=()=>{try{const parsed=JSON.parse(String(reader.result));if(parsed.version!==1||!parsed.branches||!parsed.branches.ekkamai||!Array.isArray(parsed.records)||!Array.isArray(parsed.adjustments)||Object.values(parsed.branches).some(b=>!Array.isArray(b.items)||b.items.some(x=>!Number.isInteger(x.remaining)||x.remaining<0)))throw Error('invalid backup');if(!confirm('การนำเข้าจะทับข้อมูลบนเครื่องนี้ทั้งหมด ควรสำรอง JSON เดิมก่อน ยืนยันหรือไม่?'))return;const old=db,oldWarning=loadWarning;db=parsed;loadWarning='';if(!store()){db=old;loadWarning=oldWarning;return}refresh();el('storageState').textContent='✓ นำเข้าข้อมูลสำรองแล้ว โปรดสำรอง JSON เป็นประจำ';alert('นำเข้าข้อมูลสำรองแล้ว')}catch(e){alert('ไฟล์สำรองไม่ถูกต้องหรือไม่รองรับเวอร์ชันนี้')}};reader.readAsText(file)}
+function tab(name){currentTab=name;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));el('logView').hidden=name!=='log';el('settingsView').hidden=name!=='settings';el('prizesView').hidden=name!=='prizes';if(name==='settings')renderSettings();if(name==='prizes')renderPrizes()}
+el('branch').addEventListener('change',e=>{if(busy)return;branch=e.target.value;refresh()});el('demoMode').addEventListener('click',()=>changeMode('demo'));el('recordMode').addEventListener('click',()=>changeMode('record'));el('spin').addEventListener('click',spin);el('closeResult').addEventListener('click',()=>{el('resultOverlay').classList.remove('show');refresh();if(mode==='record'){el('bill').value='';el('amount').value='';el('bill').focus()}});el('printResult').addEventListener('click',()=>window.print());el('printLast').addEventListener('click',()=>{if(!currentResult){alert('ยังไม่มีผลการหมุนในหน้าจอนี้');return}window.print()});el('exportTop').addEventListener('click',csvExport);el('csv').addEventListener('click',csvExport);el('backup').addEventListener('click',jsonBackup);el('saveSettings').addEventListener('click',saveSettings);el('restore').addEventListener('click',()=>el('importFile').click());el('importFile').addEventListener('change',e=>{if(e.target.files[0])restoreFile(e.target.files[0]);e.target.value=''});document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>tab(t.dataset.tab)));
+el('pointsQueue').addEventListener('click',e=>{const b=e.target.closest('[data-confirm-point]');if(b)confirmPoints(b.dataset.confirmPoint)});
+el('logRows').addEventListener('click',e=>{const b=e.target.closest('[data-view-result]');if(b)viewRecordedResult(b.dataset.viewResult)});
+el('choiceList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-choice-id]');if(!b||!pendingSelection)return;
+  const id=b.dataset.choiceId;if(!inventory(pendingSelection.tier).some(x=>x.id===id))return;
+  chosenGiftId=id;
+  el('choiceList').querySelectorAll('[data-choice-id]').forEach(x=>{
+    const selected=x.dataset.choiceId===id;x.classList.toggle('selected',selected);x.setAttribute('aria-pressed',String(selected));
+  });
+  el('chooseSubmit').disabled=false;el('chooseSubmit').textContent='✓ ยืนยันรับรางวัลนี้';
+});
+el('chooseSubmit').addEventListener('click',finalizeChoice);
+el('chooseManage').addEventListener('click',()=>{
+  if(!pendingSelection||inventory(pendingSelection.tier).length)return;
+  // Leave pendingSpin intact: the original category must be fulfilled, never re-rolled.
+  el('chooseOverlay').classList.remove('show');busy=false;setSpinControls(true);
+  tab('prizes');el('prizesView').scrollIntoView({behavior:'smooth',block:'start'});
+  showMessage('รางวัลกลุ่มเดิมยังค้างอยู่ แก้สต็อกในกลุ่มที่สุ่มได้ แล้วโหลดหน้านี้ใหม่เพื่อกลับไปเลือกของ ห้ามหมุนใหม่','err');
+});
+el('addPrize').addEventListener('click',addPrize);
+el('savePrizes').addEventListener('click',savePrizes);
+el('prizeBackup').addEventListener('click',jsonBackup);
+el('prizeEditorList').addEventListener('click',e=>{const btn=e.target.closest('[data-remove-id]');if(btn)archivePrize(btn.dataset.removeId)});
+el('archivedPrizes').addEventListener('click',e=>{const btn=e.target.closest('[data-restore-id]');if(btn)restorePrize(btn.dataset.restoreId)});
+refresh();
+el('storageState').className='info-box '+(storageOK&&!loadWarning?'real':'');
+el('storageState').textContent=!storageOK?'⚠ เบราว์เซอร์นี้ไม่สามารถบันทึกข้อมูลถาวรได้ ปิดโหมดบันทึกจริงเพื่อป้องกันข้อมูลสูญหาย':loadWarning?'⚠ '+loadWarning:'✓ เบราว์เซอร์นี้รองรับการบันทึกข้อมูลบนเครื่อง โปรดสำรอง JSON เป็นประจำ';
+showMessage('ทดลองหมุนได้ทันที โดยไม่หักสต็อก');
+resumePending();if(!db.pendingSpin)recoverUnseen();
+})();
+</script>
+</body>
+</html>
