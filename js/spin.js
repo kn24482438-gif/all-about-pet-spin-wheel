@@ -4,18 +4,24 @@
    staff add them in the member system by hand, then tick them off here.
    Front-end demo: everything lives in this browser's localStorage, one main device per branch. */
 
+import qrcode from './vendor/qrcode.js';
+
 export const KEY = 'aap-spin1212';
+/* soft pastel slices with one deep-ink jackpot slice: calm next to the site's brights, still easy to read from across the counter */
+export const INK = '#1C1733';
 export const TIERS = {
-  p1: { th: '1 แต้ม', short: '1', unit: 'แต้ม', c: '#FFC23D', ink: '#000', pts: 1 },
-  p2: { th: '2 แต้ม', short: '2', unit: 'แต้ม', c: '#FF9EC7', ink: '#000', pts: 2 },
-  p3: { th: '3 แต้ม', short: '3', unit: 'แต้ม', c: '#B89BF5', ink: '#000', pts: 3 },
-  basic: { th: 'ของทั่วไป', short: 'ทั่วไป', unit: 'ของ', c: '#8FD16F', ink: '#000', gift: true },
-  special: { th: 'ของพิเศษ', short: 'พิเศษ', unit: 'ของ', c: '#5DB7F2', ink: '#000', gift: true },
-  grand: { th: 'รางวัลใหญ่', short: 'ใหญ่', unit: 'รางวัล', c: '#000', ink: '#FFC23D', gift: true },
-  duck: { th: 'เป็ดยาง', short: 'เป็ดยาง', unit: 'ของแถม', c: '#8FD16F', ink: '#000', gift: true },
-  scoop: { th: 'ที่ตักอาหาร', short: 'ที่ตัก', unit: 'ของแถม', c: '#5DB7F2', ink: '#000', gift: true },
-  extras: { th: 'ของรางวัลเพิ่มเติม', short: 'เพิ่ม', unit: 'ของรางวัล', c: '#FF7E6B', ink: '#000', gift: true },
+  p1: { th: '1 แต้ม', short: '1', unit: 'แต้ม', c: '#FFE6A6', ink: INK, pts: 1 },
+  p2: { th: '2 แต้ม', short: '2', unit: 'แต้ม', c: '#FFC6DC', ink: INK, pts: 2 },
+  p3: { th: '3 แต้ม', short: '3', unit: 'แต้ม', c: '#D6C8FF', ink: INK, pts: 3 },
+  basic: { th: 'ของทั่วไป', short: 'ทั่วไป', unit: 'ของ', c: '#BFE9C2', ink: INK, gift: true },
+  special: { th: 'ของพิเศษ', short: 'พิเศษ', unit: 'ของ', c: '#B9DEFB', ink: INK, gift: true },
+  grand: { th: 'รางวัลใหญ่', short: 'ใหญ่', unit: 'รางวัล', c: INK, ink: '#FFD873', gift: true, dark: true },
+  duck: { th: 'เป็ดยาง', short: 'เป็ดยาง', unit: 'ของแถม', c: '#BFE9C2', ink: INK, gift: true },
+  scoop: { th: 'ที่ตักอาหาร', short: 'ที่ตัก', unit: 'ของแถม', c: '#B9DEFB', ink: INK, gift: true },
+  extras: { th: 'ของรางวัลเพิ่มเติม', short: 'เพิ่ม', unit: 'ของรางวัล', c: '#FFCDBE', ink: INK, gift: true },
 };
+/* a colour that reads on white: the jackpot slice is dark, so cards and popups use gold for it */
+export const tint = T => T.dark ? '#FFD873' : T.c;
 export const GIFT_TIERS = ['basic', 'special', 'grand', 'duck', 'scoop'];
 const it = (id, name, n, left, tier, emoji) => ({ id, name, original: n, remaining: left, tier, emoji });
 const DUCK_SCOOP = n => [it('duck', 'เป็ดยาง', n, n, 'duck', '🦆'), it('scoop', 'ที่ตักอาหาร', n, n, 'scoop', '🥄')];
@@ -81,20 +87,20 @@ export const dayKey = t => { const x = new Date(t); return `${x.getFullYear()}-$
 export function wheelSVG(sl, { id = 'w', hub = true } = {}) {
   const n = sl.length, R = 214, step = 360 / n, rad = a => (a - 90) * Math.PI / 180, P = (a, r) => `${(Math.cos(rad(a)) * r).toFixed(2)} ${(Math.sin(rad(a)) * r).toFixed(2)}`;
   const slices = sl.map((t, i) => { const T = TIERS[t], a0 = i * step - step / 2, a1 = a0 + step;
-    const gift = T.gift, lab = gift ? `<text class="sw__s" y="-182" fill="${T.ink}">${T.unit}</text><text class="sw__t${T.short.length > 5 ? ' sm' : ''}" y="-152" fill="${T.ink}">${T.short}</text><g transform="translate(0 -118)">${star(T.c === '#000' ? '#FFC23D' : '#fff', 10)}</g>`
+    const gift = T.gift, lab = gift ? `<text class="sw__s" y="-182" fill="${T.ink}">${T.unit}</text><text class="sw__t${T.short.length > 5 ? ' sm' : ''}" y="-152" fill="${T.ink}">${T.short}</text><g transform="translate(0 -118)">${star(T.dark ? '#FFD873' : '#fff', 10)}</g>`
       : `<text class="sw__n" y="-136" fill="${T.ink}">${T.short}</text><text class="sw__u" y="-108" fill="${T.ink}">${T.unit}</text>`;
     return `<path d="M0 0L${P(a0, R)}A${R} ${R} 0 0 1 ${P(a1, R)}Z" fill="${T.c}"/><g transform="rotate(${i * step})">${lab}</g>`; }).join('');
   const XY = (a, r) => P(a, r).split(' ');
-  const seps = sl.map((_, i) => { const [x, y] = XY(i * step - step / 2, R); return `<line x2="${x}" y2="${y}" stroke="#000" stroke-width="4"/>`; }).join('');
+  const seps = sl.map((_, i) => { const [x, y] = XY(i * step - step / 2, R); return `<line x2="${x}" y2="${y}" stroke="${INK}" stroke-width="3"/>`; }).join('');
   const bulbs = Array.from({ length: 24 }, (_, i) => { const [x, y] = XY(i * 15, 238); return `<circle class="sw__b${i % 2}" cx="${x}" cy="${y}" r="6.5"/>`; }).join('');
   return `<svg class="sw" viewBox="-260 -270 520 540" role="img" aria-label="วงล้อ ${n} ช่อง: ${sl.map(t => TIERS[t].th).join(', ')}">
-    <circle r="252" fill="#000"/><circle r="252" fill="none" stroke="#000" stroke-width="2"/>${bulbs}
-    <g class="sw__rot" id="${id}">${slices}${seps}<circle r="${R}" fill="none" stroke="#000" stroke-width="6"/></g>
-    ${hub ? `<circle r="58" fill="#000"/><circle r="50" fill="#FFC23D"/><circle r="44" fill="#000"/><text class="sw__hub" y="4">12.12</text><text class="sw__hs" y="24">SPIN</text>` : ''}
-    <g class="sw__ptr" transform="translate(0 -236)"><path d="M-24 -26H24L0 30Z" fill="#000" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="-8" r="6" fill="#FFC23D"/></g>
+    <defs><radialGradient id="${id}Rim" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3A3160"/><stop offset="1" stop-color="${INK}"/></radialGradient></defs><circle r="252" fill="url(#${id}Rim)"/>${bulbs}
+    <g class="sw__rot" id="${id}">${slices}${seps}<circle r="${R}" fill="none" stroke="${INK}" stroke-width="5"/><circle r="${R - 9}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2"/></g>
+    ${hub ? `<circle r="58" fill="${INK}"/><circle r="51" fill="#fff"/><circle r="45" fill="${INK}"/><text class="sw__hub" y="4">12.12</text><text class="sw__hs" y="24">SPIN</text>` : ''}
+    <g class="sw__ptr" transform="translate(0 -236)"><path d="M-24 -26H24L0 30Z" fill="${INK}" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cy="-8" r="6" fill="#FF9EC7"/></g>
   </svg>`;
 }
-export function star(fill, r = 10) { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, q = i % 2 ? r * .45 : r; p.push(`${(Math.cos(a) * q).toFixed(1)},${(Math.sin(a) * q).toFixed(1)}`); } return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="#000" stroke-width="1.5"/>`; }
+export function star(fill, r = 10) { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, q = i % 2 ? r * .45 : r; p.push(`${(Math.cos(a) * q).toFixed(1)},${(Math.sin(a) * q).toFixed(1)}`); } return `<polygon points="${p.join(' ')}" fill="${fill}" stroke="${INK}" stroke-width="1.5"/>`; }
 
 /* turn the wheel so slot i stops under the pointer. Returns a promise that resolves after it lands.
    onTick fires each time a slice edge passes the pointer (for the click sound). */
@@ -121,10 +127,10 @@ export const webCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', a =
    o: { kicker, title, item?, pts?, color, ink, sub, code, codeNote, actions: [{ label, href?, primary?, onClick? }] } → close() */
 export function winPop(o) {
   const el = document.createElement('div'); el.className = 'spw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spwH');
-  const cols = ['#FFC23D', '#FF9EC7', '#8FD16F', '#5DB7F2', '#B89BF5', '#FF7E6B', '#fff'];
+  const cols = ['#FFD873', '#FF9EC7', '#9FDFA6', '#8CCBF7', '#B89BF5', '#FFB39E', '#fff'];
   const conf = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : `<div class="spw__conf" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100}%;--d:${(i % 7) * .12}s;--r:${(i * 53) % 360}deg;--c:${cols[i % cols.length]};--s:${.8 + (i % 4) * .2}"></i>`).join('')}</div>`;
   const pic = o.item ? picHTML(o.item, 'big') : o.pts ? `<span class="spic big pts"><b class="disp">+${o.pts}</b><small>แต้ม</small></span>` : '';
-  el.innerHTML = `${conf}<div class="spw__card" style="--c:${o.color || '#FFC23D'};--k:${o.ink || '#000'}">
+  el.innerHTML = `${conf}<div class="spw__card" style="--c:${o.color || '#D6C8FF'};--k:${o.ink || INK}">
     <p class="spw__k">${escH(o.kicker || 'ยินดีด้วย!')}</p>
     <div class="spw__pic">${pic}</div>
     <h2 id="spwH" class="spw__h">${escH(o.title)}</h2>
@@ -138,5 +144,36 @@ export function winPop(o) {
   el.addEventListener('click', e => { if (e.target === el) close(); });
   el.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => { const a = (o.actions || [{}])[+b.dataset.i] || {}; a.onClick?.(); close(); }));
   el.querySelector('[data-i]')?.focus();
+  return close;
+}
+
+/* ---------- LINE OA points QR, staff screen only. Drawn here from the link (no image file, nothing sent anywhere).
+   It shows for 60 seconds, then hides itself; "แสดงอีกครั้ง" asks again (and is counted). ---------- */
+export function qrSVG(url) {
+  const q = qrcode(0, 'M'); q.addData(url); q.make();
+  const n = q.getModuleCount(), m = 4; let d = '';
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + m} ${y + m}h1v1h-1z`;
+  return `<svg class="spq__svg" viewBox="0 0 ${n + m * 2} ${n + m * 2}" shape-rendering="crispEdges" role="img" aria-label="QR รับแต้ม LINE"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#06C755"/></svg>`;
+}
+/* o: { pts, url, views, bill, who, onDone(): Promise, onAgain(): Promise<{url,views}> } */
+export function qrPop(o) {
+  const el = document.createElement('div'); el.className = 'spq'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spqH');
+  const T = TIERS['p' + Math.min(3, o.pts)] || TIERS.p1; let timer = 0, left = 60, cur = o;
+  const draw = () => {
+    el.innerHTML = `<div class="spq__card" style="--c:${T.c}">
+      <p class="spq__k"><span>LINE OA · ALLABOUTPET</span><span>${escH(cur.bill)}</span></p>
+      <h2 id="spqH" class="spq__h"><b class="disp">+${cur.pts}</b> แต้ม <small>สแกนด้วยกล้องหรือแอป LINE</small></h2>
+      <div class="spq__qr${left <= 0 ? ' off' : ''}">${left > 0 ? qrSVG(cur.url) : '<p>ซ่อน QR แล้ว<br><small>กดแสดงอีกครั้งถ้าลูกค้ายังไม่ได้สแกน</small></p>'}</div>
+      <p class="spq__meta">${left > 0 ? `<span class="spq__t" aria-live="off">ซ่อนอัตโนมัติใน <b>${left}</b> วิ</span>` : ''}<span>เปิดครั้งที่ ${cur.views}${cur.views > 1 ? ' · ตรวจสอบก่อนให้สแกนซ้ำ' : ''}</span></p>
+      <div class="spq__act"><button type="button" class="spq__ok" data-ok>ลูกค้าสแกนรับแต้มแล้ว</button>${left > 0 ? '' : '<button type="button" class="spq__b" data-again>แสดงอีกครั้ง</button>'}<button type="button" class="spq__b" data-x>ปิด</button></div>
+    </div>`;
+    el.querySelector('[data-ok]').onclick = async e => { e.target.disabled = true; try { await o.onDone(); close(); } catch (err) { e.target.disabled = false; o.onError?.(err); } };
+    el.querySelector('[data-x]').onclick = close;
+    const ag = el.querySelector('[data-again]'); if (ag) ag.onclick = async () => { ag.disabled = true; try { const r = await o.onAgain(); cur = { ...cur, ...r }; left = 60; tick(); draw(); } catch (err) { ag.disabled = false; o.onError?.(err); } };
+  };
+  const tick = () => { clearInterval(timer); timer = setInterval(() => { left--; const t = el.querySelector('.spq__t b'); if (t) t.textContent = left; if (left <= 0) { clearInterval(timer); draw(); } }, 1000); };
+  const key = e => { if (e.key === 'Escape') close(); };
+  function close() { clearInterval(timer); el.remove(); removeEventListener('keydown', key); o.onClose?.(); }
+  addEventListener('keydown', key); document.body.append(el); draw(); tick(); el.querySelector('[data-ok]')?.focus();
   return close;
 }
