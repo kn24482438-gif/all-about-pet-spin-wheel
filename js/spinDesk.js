@@ -1,8 +1,11 @@
 /* ---------- back office: 12.12 SPIN & WIN counter (#admin-spin).
-   Staff enter the receipt, the customer spins, a gift group opens a picker for the customer, points wait in a queue until
-   staff have added them in the member system. Stock per branch, history, Excel / JSON out, JSON back in.
+   1 receipt = 1 spin. A gift group opens a picker for the customer. Points go out through LINE OA: staff open the QR for that
+   one spin on this screen, the customer scans it, staff tick "scanned". The QR is never shown anywhere else, every opening is
+   counted, and once ticked it can't be opened again, so one spin can't be scanned over and over.
+   Tabs: points + QR, online pickups, customers, history, stock, settings. Data: spinStore (Supabase or this browser).
    "จอลูกค้า" blows the wheel up to the whole screen so the customer can watch it turn. ---------- */
-import { TIERS, GIFT_TIERS, ids, load, save, canStore, fromFile, items, live, inStock, giftsLeft, slots, pick, usedBill, dayKey, wheelSVG, turn, picHTML, winPop } from './spin.js';
+import { TIERS, GIFT_TIERS, ids, items, live, inStock, giftsLeft, slots, pick, dayKey, wheelSVG, turn, picHTML, winPop, qrPop, tint, canStore, fromFile, save } from './spin.js';
+import { store } from './spinStore.js';
 import { RM, esc, toast } from './main.js';
 import { sfx } from './sfx.js';
 import { xlsx, download } from './xlsx.js';
@@ -10,172 +13,279 @@ import { xlsx, download } from './xlsx.js';
 const fmt = n => Number(n).toLocaleString('th-TH');
 const tm = t => new Date(t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const BK = 'aap-spin1212-branch';
+const norm = s => String(s || '').toUpperCase().replace(/[\s-]/g, '');
+const ST = { choose: 'รอเลือกของ', won: 'รอรับที่สาขา', pts: 'รอสแกนแต้ม', 'pts-ok': 'รับแต้มแล้ว', done: 'รับของแล้ว' };
+const resultOf = r => r.pts ? `+${r.pts} แต้ม` : r.itemName ? `${r.emoji || ''} ${r.itemName}`.trim() : TIERS[r.slot]?.th || r.slot;
+
+/* one row per customer (phone): what they spun, points, gifts, what is still open */
+function customers(db) {
+  const m = new Map();
+  for (const c of db.customers || []) m.set(c.phone, { phone: c.phone, name: c.name, first: c.first, last: c.last, recs: [] });
+  for (const r of db.records) { if (!r.acct) continue;
+    const c = m.get(r.acct) || (m.set(r.acct, { phone: r.acct, name: null, first: r.at, last: r.at, recs: [] }), m.get(r.acct));
+    c.recs.push(r); c.name = c.name || r.name || (r.staff?.startsWith('ออนไลน์ · ') ? r.staff.slice(10) : null);
+    c.first = Math.min(c.first || r.at, r.at); c.last = Math.max(c.last || 0, r.at); }
+  return [...m.values()].map(c => ({ ...c, pts: c.recs.reduce((a, r) => a + (r.pts || 0), 0), gifts: c.recs.filter(r => r.itemName).length,
+    open: c.recs.filter(r => ['choose', 'won', 'pts'].includes(r.st)).length })).sort((a, b) => b.last - a.last);
+}
 
 export function mountSpinDesk(root, { who, user, canEdit, log, bar, ic }) {
-  let db = load(), br = (() => { try { const b = localStorage.getItem(BK); return ids(db).includes(b) ? b : ids(db).includes('ekkamai') ? 'ekkamai' : ids(db)[0]; } catch { return 'ekkamai'; } })();
-  let real = false, busy = false, rot = 0, pane = 'pts', big = false, choice = null, pendingFile = null;
-  const form = { bill: '', amount: '', staff: who || '' };
-  const persist = () => { if (!save(db)) toast('บันทึกไม่สำเร็จ พื้นที่ในเบราว์เซอร์อาจเต็ม'); };
+  let db = null, br = null, real = false, busy = false, rot = 0, pane = 'pts', big = false, choice = null, pendingFile = null;
+  let q = '', lf = 'all', openCust = null, alive = true, poll = 0, pin = '';
+  const form = { bill: '', amount: '', staff: who || '', phone: '', name: '' };
+  const S = () => store.session();
+  const mgr = () => canEdit && (!store.cloud || S()?.role === 'manager');
   const B = () => db.branches[br];
+  const fail = e => { sfx('error'); if (e?.auth) { db = null; paint(); } toast(e?.message || 'ทำรายการไม่สำเร็จ'); };
+
+  async function refresh() {
+    try { db = await store.desk(); } catch (e) { if (e.auth) { db = null; return paint(); } toast(e.message); return; }
+    const own = S()?.branch;
+    if (!br) { try { br = localStorage.getItem(BK); } catch {} }
+    if (own && db.branches[own]) br = own;
+    if (!db.branches[br]) br = ids(db).includes('ekkamai') ? 'ekkamai' : ids(db)[0];
+    paint();
+  }
+  const pendingRec = () => db.records.find(r => r.src !== 'web' && r.st === 'choose' && r.b === br);
+  const hit = r => !q || [r.bill, r.acct, r.name, r.staff, r.itemName].some(v => norm(v).includes(norm(q)));
+
+  /* ---------- PIN lock (Supabase mode) ---------- */
+  function paintLock() {
+    root.innerHTML = bar('วงล้อ 12.12', '') + `<div class="spk"><article class="spk__card">
+      <p class="spk__k">ฐานข้อมูลออนไลน์ · Supabase</p><h2>ใส่ PIN พนักงาน</h2><p>PIN เดียวใช้ได้ทั้งกะ ปิดเบราว์เซอร์แล้วต้องใส่ใหม่</p>
+      <div class="spk__dots" aria-hidden="true">${Array.from({ length: 6 }, (_, i) => `<i class="${i < pin.length ? 'on' : ''}"></i>`).join('')}</div>
+      <input id="spkIn" class="spk__in" type="password" inputmode="numeric" autocomplete="one-time-code" maxlength="12" aria-label="PIN พนักงาน" value="${esc(pin)}">
+      <div class="spk__pad">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k => `<button type="button" data-k="${k}"${k === 'ok' ? ' class="ok"' : ''}>${k === 'del' ? 'ลบ' : k === 'ok' ? 'เข้าใช้' : k}</button>`).join('')}</div>
+      <p class="spd__err" id="spkErr" role="alert"></p></article></div>`;
+    const inp = root.querySelector('#spkIn'), dots = () => root.querySelectorAll('.spk__dots i').forEach((d, i) => d.classList.toggle('on', i < pin.length));
+    const go = async () => { if (pin.length < 4) { root.querySelector('#spkErr').textContent = 'PIN อย่างน้อย 4 หลัก'; return; }
+      root.querySelectorAll('.spk__pad button').forEach(b => b.disabled = true);
+      try { const s = await store.login(pin); pin = ''; log('spin', `เข้าใช้วงล้อด้วย PIN (${s.name})`); sfx('pop'); await refresh(); }
+      catch (e) { pin = ''; sfx('error'); paintLock(); root.querySelector('#spkErr').textContent = e.message; } };
+    inp.oninput = () => { pin = inp.value.replace(/\D/g, '').slice(0, 12); inp.value = pin; dots(); };
+    inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+    root.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; sfx('tap');
+      if (k === 'ok') return go(); pin = k === 'del' ? pin.slice(0, -1) : (pin + k).slice(0, 12); inp.value = pin; dots(); });
+    inp.focus();
+  }
 
   function paint() {
-    if (!db.branches[br]) br = ids(db)[0];
-    const today = dayKey(Date.now()), recs = db.records.filter(r => r.real);
+    if (!alive) return;
+    if (store.cloud && !S()) return paintLock();
+    if (!db) { root.innerHTML = bar('วงล้อ 12.12', '') + '<p class="empty">กำลังโหลด…</p>'; return; }
+    const today = dayKey(Date.now()), recs = db.records.filter(r => r.real !== false);
     const spunToday = recs.filter(r => r.b === br && dayKey(r.at) === today).length, ptsWait = recs.filter(r => r.st === 'pts');
+    const webWait = recs.filter(r => r.src === 'web' && r.b === br && r.st === 'won'), cs = customers(db), pend = pendingRec(), s = S();
     root.innerHTML = bar('วงล้อ 12.12', `<div class="adm__tools">
+        <span class="spd__src ${store.cloud ? 'on' : ''}" title="${store.cloud ? 'ข้อมูลอยู่บน Supabase ทุกเครื่องเห็นตรงกัน' : 'ข้อมูลอยู่ในเบราว์เซอร์เครื่องนี้'}"><i></i>${store.cloud ? `ออนไลน์ · ${esc(s?.name || '')}` : 'เครื่องนี้'}</span>
         <button type="button" class="abtn y" data-act="big">${ic('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')}จอลูกค้า</button>
         <button type="button" class="abtn" data-act="xlsx">${ic('M12 3v12M7 10l5 5 5-5M4 21h16')}Excel</button>
-        <button type="button" class="abtn" data-act="json">${ic('M12 3v12M7 10l5 5 5-5M4 21h16')}สำรอง JSON</button>
-        <label class="abtn">${ic('M12 21V9M7 14l5-5 5 5M4 3h16')}นำเข้า<input type="file" accept=".json,application/json" id="spdFile" hidden></label></div>`) + `
+        ${store.cloud ? `<button type="button" class="abtn" data-act="sync">${ic('M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5')}รีเฟรช</button><button type="button" class="abtn" data-act="lock">${ic('M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3')}ล็อก</button>`
+          : `<button type="button" class="abtn" data-act="json">${ic('M12 3v12M7 10l5 5 5-5M4 21h16')}สำรอง JSON</button><label class="abtn">${ic('M12 21V9M7 14l5-5 5 5M4 3h16')}นำเข้า<input type="file" accept=".json,application/json" id="spdFile" hidden></label>`}</div>`) + `
       ${pendingFile ? `<div class="spd__ask" role="alert"><p><b>แทนที่ข้อมูลทั้งหมดด้วยไฟล์ "${esc(pendingFile.name)}"?</b> ${pendingFile.d.records.length ? `มีประวัติ ${fmt(pendingFile.d.records.length)} รายการ` : 'ไฟล์นี้ไม่มีประวัติ เริ่มกิจกรรมใหม่'} · ข้อมูลเดิมบนเครื่องนี้จะหายไป</p><button type="button" class="abtn y" data-act="restoreOk">แทนที่</button><button type="button" class="abtn" data-act="restoreNo">ยกเลิก</button></div>` : ''}
-      ${canStore() ? '' : '<p class="spd__warn">เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้ (โหมดส่วนตัว?) ห้ามใช้บันทึกสิทธิ์จริง</p>'}
-      ${db.pending ? `<div class="spd__ask hot" role="alert"><p><b>มีรางวัลรอลูกค้าเลือก</b> ใบเสร็จ ${esc(db.pending.bill)} · ${TIERS[db.pending.slot].th}</p><button type="button" class="abtn y" data-act="choose">เลือกรางวัล</button></div>` : ''}
+      ${store.cloud || canStore() ? '' : '<p class="spd__warn">เบราว์เซอร์นี้บันทึกข้อมูลไม่ได้ (โหมดส่วนตัว?) ห้ามใช้บันทึกสิทธิ์จริง</p>'}
+      ${pend ? `<div class="spd__ask hot" role="alert"><p><b>มีรางวัลรอลูกค้าเลือก</b> ใบเสร็จ ${esc(pend.bill)} · ${TIERS[pend.slot].th}</p><button type="button" class="abtn y" data-act="choose">เลือกรางวัล</button></div>` : ''}
       <div class="kpis k6 spd__k">
         <div class="kpi big"><span>หมุนจริงวันนี้ · ${esc(B().name)}</span><b class="disp">${fmt(spunToday)}</b></div>
         <div class="kpi"><span>ของรางวัลเหลือ · ${esc(B().name)}</span><b class="disp">${fmt(giftsLeft(db, br))}</b></div>
-        <div class="kpi ${ptsWait.length ? 'warn' : ''}"><span>แต้มรอบันทึก (ทุกสาขา)</span><b class="disp">${fmt(ptsWait.length)}</b></div>
-        <div class="kpi"><span>ขั้นต่ำต่อบิล</span><b class="disp">฿${fmt(db.threshold)}</b></div>
+        <div class="kpi ${ptsWait.length ? 'warn' : ''}"><span>แต้มรอสแกน LINE</span><b class="disp">${fmt(ptsWait.length)}</b></div>
+        <div class="kpi"><span>ลูกค้าที่ร่วมสนุก</span><b class="disp">${fmt(cs.length)}</b></div>
       </div>
       <div class="spd">
         <article class="acard spd__stage${big ? ' big' : ''}" id="spdStage">
-          <header class="spd__sh"><div class="spd__seg" role="group" aria-label="สาขา">${ids(db).map(b => `<button type="button" data-b="${b}" aria-pressed="${b === br}">${esc(db.branches[b].name)}</button>`).join('')}</div>
+          <header class="spd__sh"><div class="spd__seg" role="group" aria-label="สาขา">${ids(db).map(b => `<button type="button" data-b="${b}" aria-pressed="${b === br}"${s?.branch && s.branch !== b ? ' disabled' : ''}>${esc(db.branches[b].name)}</button>`).join('')}</div>
             <button type="button" class="spd__x" data-act="big" aria-label="ปิดจอลูกค้า">✕</button></header>
           <p class="spd__bigt disp" aria-hidden="true">12.12 SPIN &amp; WIN</p>
           <div class="spd__w" id="spdW">${wheelSVG(slots(db, br), { id: 'spdRot' })}</div>
-          <p class="spd__res" id="spdRes" role="status" aria-live="polite">${real ? 'โหมดจริง: ตรวจใบเสร็จแล้วกดหมุน' : 'โหมดทดลอง: หมุนได้เลย ไม่ตัดสต็อก ไม่บันทึก'}</p>
-          <button type="button" class="spd__go" id="spdGo"${db.pending ? ' disabled' : ''}>${real ? 'ตรวจสิทธิ์แล้วหมุน' : 'หมุนทดลอง'}</button>
+          <p class="spd__res" id="spdRes" role="status" aria-live="polite">${real ? 'โหมดจริง: กรอกใบเสร็จแล้วกดหมุน' : 'โหมดทดลอง: หมุนได้เลย ไม่ตัดสต็อก ไม่บันทึก'}</p>
+          <button type="button" class="spd__go" id="spdGo"${pend ? ' disabled' : ''}>${real ? 'ตรวจสิทธิ์แล้วหมุน' : 'หมุนทดลอง'}</button>
         </article>
         <article class="acard spd__form">
-          <header class="acard__hd"><div><h2>รับสิทธิ์หมุน</h2><p>1 ใบเสร็จ = 1 สิทธิ์ · ไม่ต้องใช้รหัสสมาชิก</p></div></header>
+          <header class="acard__hd"><div><h2>รับสิทธิ์หมุน</h2><p>1 ใบเสร็จ = 1 สิทธิ์ · ขั้นต่ำ ฿${fmt(db.threshold)}</p></div></header>
           <div class="spd__mode" role="group" aria-label="โหมด"><button type="button" data-mode="0" aria-pressed="${!real}">ทดลอง</button><button type="button" data-mode="1" aria-pressed="${real}">บันทึกสิทธิ์จริง</button></div>
           <label class="spd__f"><span>เลขที่ใบเสร็จ</span><input id="spdBill" maxlength="60" autocomplete="off" placeholder="เช่น EK-1212-001" value="${esc(form.bill)}"${real ? '' : ' disabled'}></label>
           <label class="spd__f"><span>ยอดซื้อ (บาท)</span><input id="spdAmt" type="number" inputmode="decimal" min="0" step="0.01" placeholder="${db.threshold}" value="${esc(form.amount)}"${real ? '' : ' disabled'}></label>
+          <div class="spd__two"><label class="spd__f"><span>เบอร์ลูกค้า <i>ไม่บังคับ</i></span><input id="spdPh" type="tel" inputmode="tel" maxlength="12" autocomplete="off" placeholder="08x xxx xxxx" value="${esc(form.phone)}"${real ? '' : ' disabled'}></label>
+          <label class="spd__f"><span>ชื่อลูกค้า <i>ไม่บังคับ</i></span><input id="spdNm" maxlength="40" autocomplete="off" value="${esc(form.name)}"${real ? '' : ' disabled'}></label></div>
           <label class="spd__f"><span>พนักงาน</span><input id="spdStaff" maxlength="60" autocomplete="off" value="${esc(form.staff)}"${real ? '' : ' disabled'}></label>
           <p class="spd__err" id="spdErr" role="alert"></p>
-          <p class="spd__hint">ตรวจเลขใบเสร็จซ้ำได้เฉพาะบนเครื่องนี้ ใช้เครื่องหลักเครื่องเดียวต่อสาขา และสำรอง JSON ทุกสิ้นวัน</p>
+          <p class="spd__hint">${store.cloud ? 'ตรวจใบเสร็จซ้ำกับทุกสาขาบน Supabase · ใส่เบอร์เพื่อเก็บประวัติลูกค้า' : 'ตรวจใบเสร็จซ้ำได้เฉพาะเครื่องนี้ ใช้เครื่องหลักเครื่องเดียวต่อสาขา และสำรอง JSON ทุกสิ้นวัน'}</p>
         </article>
       </div>
       <article class="acard spd__tabs">
-        <div class="spd__tabbar" role="tablist">${[['pts', `แต้มรอบันทึก (${ptsWait.length})`], ['web', `รับของออนไลน์ (${db.records.filter(r => r.src === 'web' && r.b === br && r.st === 'won').length})`], ['stock', 'ของรางวัลสาขานี้'], ['log', 'ประวัติ'], ['set', 'ตั้งค่า']].map(([k, l]) => `<button type="button" role="tab" data-pane="${k}" aria-selected="${pane === k}">${l}</button>`).join('')}</div>
-        <div class="spd__pane">${({ pts: paneP, web: paneW, stock: paneS, log: paneL, set: paneSet })[pane](ptsWait)}</div>
+        <div class="spd__tabbar" role="tablist">${[['pts', `แต้ม · QR LINE`, ptsWait.length], ['web', 'รับของออนไลน์', webWait.length], ['cust', 'ลูกค้า', cs.length], ['log', 'ประวัติ'], ['stock', 'ของรางวัล'], ['set', 'ตั้งค่า']].map(([k, l, n]) => `<button type="button" role="tab" data-pane="${k}" aria-selected="${pane === k}">${l}${n != null ? `<em>${fmt(n)}</em>` : ''}</button>`).join('')}</div>
+        ${['pts', 'web', 'cust', 'log'].includes(pane) ? `<div class="spd__find"><input id="spdQ" type="search" placeholder="${pane === 'cust' ? 'ค้นหาชื่อ หรือเบอร์' : 'ค้นหาโค้ด W… ใบเสร็จ เบอร์ หรือชื่อ'}" value="${esc(q)}" aria-label="ค้นหา">${pane === 'log' ? `<div class="spd__chips" role="group" aria-label="กรอง">${[['all', 'ทั้งหมด'], ['pts', 'แต้ม'], ['gift', 'ของรางวัล'], ['open', 'ยังไม่เสร็จ'], ['web', 'ออนไลน์']].map(([k, l]) => `<button type="button" data-lf="${k}" aria-pressed="${lf === k}">${l}</button>`).join('')}</div>` : ''}</div>` : ''}
+        <div class="spd__pane">${({ pts: paneP, web: paneW, cust: paneC, stock: paneS, log: paneL, set: paneSet })[pane](ptsWait, webWait, cs)}</div>
       </article>`;
     document.getElementById('spdRot').style.transform = `rotate(${rot}deg)`;
     document.body.classList.toggle('spd-big', big);
     wire();
   }
 
-  const paneP = l => l.length ? `<ul class="spd__q">${l.map(r => `<li><span class="spd__pt disp" style="--c:${TIERS[r.slot].c}">+${r.pts}</span><div><b>ใบเสร็จ ${esc(r.bill)}</b><small>${esc(db.branches[r.b]?.name || r.b)} · ${tm(r.at)} · ${esc(r.staff)}${r.acct ? ` · โทร ${esc(r.acct)}` : ''}</small></div><button type="button" class="abtn y" data-ok="${r.id}">บันทึกในระบบสมาชิกแล้ว</button></li>`).join('')}</ul>` : '<p class="empty">ไม่มีแต้มค้าง</p>';
-  const paneW = () => { const l = db.records.filter(r => r.src === 'web' && r.b === br && r.st === 'won');
-    return `<p class="spd__hint">สมาชิกที่หมุนออนไลน์แล้วเลือกรับของที่สาขา${esc(B().name)} ตรวจโค้ดกับมือถือลูกค้า แล้วกดมอบของ</p>` + (l.length ? `<ul class="spd__q">${l.map(r => { const x = B().items.find(y => y.id === r.item) || { id: r.item, emoji: r.emoji }; return `<li>${picHTML(x, 'sm')}<div><b>${esc(r.itemName)}</b><small>โค้ด <b>${esc(r.bill)}</b> · ${esc(r.staff.replace('ออนไลน์ · ', ''))} · โทร ${esc(r.acct)}</small></div><button type="button" class="abtn y" data-give="${r.id}">มอบของแล้ว</button></li>`; }).join('')}</ul>` : '<p class="empty">ไม่มีของรอรับ</p>'); };
-  const paneS = () => `<ul class="spd__stock">${items(db, br).map(x => { const T = TIERS[x.tier]; return `<li class="${x.active === false ? 'off' : ''}"><span class="spd__gi" style="--c:${T.c}">${esc(x.emoji)}</span><div><b>${esc(x.name)}</b><small>${T.th} · ตั้งต้น ${fmt(x.original)}</small></div>
-      ${canEdit ? `<input type="number" min="0" max="99999" step="1" value="${x.remaining}" data-q="${esc(x.id)}" aria-label="คงเหลือ ${esc(x.name)}"><button type="button" class="spd__mini" data-hide="${esc(x.id)}">ซ่อน</button>` : `<b class="disp spd__n">${fmt(x.remaining)}</b>`}</li>`; }).join('')}</ul>
-    ${canEdit ? `<div class="spd__row"><button type="button" class="abtn y" data-act="saveStock">บันทึกจำนวน</button></div>
+  const who2 = r => r.src === 'web' ? `ออนไลน์${r.name ? ' · ' + esc(r.name) : ''}` : esc(r.staff || '');
+  const paneP = l => { l = l.filter(hit).slice().sort((a, b) => b.at - a.at);
+    return `<p class="spd__hint">ลูกค้ายื่นมือถือมา: เปิด QR ของรายการนั้นให้สแกนด้วย LINE แล้วกด "สแกนแล้ว" QR ซ่อนเองใน 60 วิ และเปิดไม่ได้อีกหลังยืนยัน</p>` + (l.length ? `<ul class="spd__q">${l.map(r => `<li><span class="spd__pt disp" style="--c:${TIERS['p' + Math.min(3, r.pts)]?.c}">+${r.pts}</span><div><b>${r.src === 'web' ? 'โค้ด' : 'ใบเสร็จ'} ${esc(r.bill)}</b><small>${esc(db.branches[r.b]?.name || r.b)} · ${tm(r.at)} · ${who2(r)}${r.acct ? ` · ${esc(r.acct)}` : ''}${r.qrViews ? ` · <i class="spd__tag">เปิด QR แล้ว ${r.qrViews} ครั้ง</i>` : ''}</small></div><div class="spd__acts"><button type="button" class="abtn line" data-qr="${esc(r.id)}">${ic('M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2')}แสดง QR</button>${r.qrViews ? `<button type="button" class="abtn sm" data-ok="${esc(r.id)}">สแกนแล้ว</button>` : ''}</div></li>`).join('')}</ul>` : `<p class="empty">${q ? 'ไม่พบรายการที่ค้นหา' : 'ไม่มีแต้มรอสแกน'}</p>`); };
+  const paneW = (_, l) => { l = l.filter(hit);
+    return `<p class="spd__hint">สมาชิกที่หมุนออนไลน์แล้วเลือกรับของที่สาขา${esc(B().name)} ตรวจโค้ดกับมือถือลูกค้า แล้วกดมอบของ</p>` + (l.length ? `<ul class="spd__q">${l.map(r => { const x = B().items.find(y => y.id === r.item) || { id: r.item, emoji: r.emoji }; return `<li>${picHTML(x, 'sm')}<div><b>${esc(r.itemName)}</b><small>โค้ด <b>${esc(r.bill)}</b> · ${who2(r)} · ${esc(r.acct || '')}</small></div><button type="button" class="abtn y" data-give="${esc(r.id)}">มอบของแล้ว</button></li>`; }).join('')}</ul>` : `<p class="empty">${q ? 'ไม่พบรายการที่ค้นหา' : 'ไม่มีของรอรับ'}</p>`); };
+  const paneC = (_, __, cs) => { const l = cs.filter(c => !q || norm(c.phone).includes(norm(q)) || norm(c.name).includes(norm(q)));
+    const anon = db.records.filter(r => !r.acct && r.real !== false).length;
+    return (l.length ? `<ul class="spc">${l.slice(0, 300).map(c => `<li class="${openCust === c.phone ? 'open' : ''}"><button type="button" class="spc__row" data-cust="${esc(c.phone)}" aria-expanded="${openCust === c.phone}">
+        <span class="spc__av" aria-hidden="true">${esc((c.name || '#').trim().charAt(0))}</span>
+        <span class="spc__who"><b>${esc(c.name || 'ไม่ระบุชื่อ')}</b><small>${esc(c.phone)} · ล่าสุด ${tm(c.last)}</small></span>
+        <span class="spc__st"><b class="disp">${c.recs.length}</b><small>ครั้ง</small></span><span class="spc__st"><b class="disp">${c.pts}</b><small>แต้ม</small></span><span class="spc__st"><b class="disp">${c.gifts}</b><small>ของ</small></span>
+        ${c.open ? `<i class="spd__tag">ค้าง ${c.open}</i>` : '<i class="spd__tag ok">ครบ</i>'}</button>
+        ${openCust === c.phone ? `<ol class="spc__recs">${c.recs.slice().sort((a, b) => b.at - a.at).map(r => `<li><span>${tm(r.at)}</span><span>${esc(db.branches[r.b]?.name || r.b)}</span><span>${r.src === 'web' ? 'ออนไลน์' : 'หน้าร้าน'} · ${esc(r.bill)}</span><b>${esc(resultOf(r))}</b><i class="spd__tag${['pts-ok', 'done'].includes(r.st) ? ' ok' : ''}">${ST[r.st] || r.st}</i></li>`).join('')}</ol>` : ''}</li>`).join('')}</ul>` : `<p class="empty">${q ? 'ไม่พบลูกค้าที่ค้นหา' : 'ยังไม่มีลูกค้า ใส่เบอร์ตอนรับสิทธิ์เพื่อเก็บประวัติ'}</p>`)
+      + (anon ? `<p class="spd__hint">มีอีก ${fmt(anon)} สิทธิ์ที่ไม่ได้ใส่เบอร์ลูกค้า (ดูในประวัติ)</p>` : ''); };
+  const paneS = () => { const ed = mgr(); return `<ul class="spd__stock">${items(db, br).map(x => { const T = TIERS[x.tier]; return `<li class="${x.active === false ? 'off' : ''}"><span class="spd__gi" style="--c:${tint(T)}">${esc(x.emoji)}</span><div><b>${esc(x.name)}</b><small>${T.th} · ตั้งต้น ${fmt(x.original)}</small></div>
+      ${ed ? `<input type="number" min="0" max="99999" step="1" value="${x.remaining}" data-q="${esc(x.id)}" aria-label="คงเหลือ ${esc(x.name)}"><button type="button" class="spd__mini" data-hide="${esc(x.id)}">ซ่อน</button>` : `<b class="disp spd__n">${fmt(x.remaining)}</b>`}</li>`; }).join('')}</ul>
+    ${ed ? `<div class="spd__row"><button type="button" class="abtn y" data-act="saveStock">บันทึกจำนวน</button></div>
     <details class="spd__add"><summary>เพิ่มของรางวัลให้สาขา${esc(B().name)}</summary><div class="spd__addg">
       <label class="spd__f"><span>ชื่อ</span><input id="spdNN" maxlength="80"></label><label class="spd__f"><span>ไอคอน</span><input id="spdNE" maxlength="8" value="🎁"></label>
       <label class="spd__f"><span>กลุ่ม</span><select id="spdNT">${(br === 'ekkamai' ? ['basic', 'special', 'grand'] : GIFT_TIERS).map(t => `<option value="${t}">${TIERS[t].th}</option>`).join('')}</select></label>
       <label class="spd__f"><span>จำนวน</span><input id="spdNQ" type="number" min="1" max="99999" value="1"></label></div>
-      <button type="button" class="abtn" data-act="addItem">เพิ่มรายการ</button></details>` : '<p class="spd__hint">บัญชีของคุณดูได้อย่างเดียว</p>'}`;
-  const paneL = () => { const l = db.records.filter(r => r.real).slice().reverse();
-    return l.length ? `<div class="spd__tbl"><table><thead><tr><th>เวลา</th><th>สาขา</th><th>ใบเสร็จ</th><th>ยอด</th><th>ผล</th><th>พนักงาน</th></tr></thead><tbody>${l.slice(0, 200).map(r => `<tr><td>${tm(r.at)}</td><td>${esc(db.branches[r.b]?.name || r.b)}</td><td>${esc(r.bill)}</td><td>${r.amount == null ? 'ออนไลน์' : '฿' + fmt(r.amount)}</td><td>${r.pts ? `+${r.pts} แต้ม${r.st === 'pts' ? ' <i class="spd__tag">รอบันทึก</i>' : ''}` : r.st === 'choose' ? `${TIERS[r.slot].th} <i class="spd__tag">รอเลือก</i>` : `${esc(r.emoji || '')} ${esc(r.itemName || '')}${r.st === 'won' ? ' <i class="spd__tag">รอรับที่สาขา</i>' : ''}`}</td><td>${esc(r.staff)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">ยังไม่มีการใช้สิทธิ์จริง</p>'; };
-  const paneSet = () => canEdit ? `<div class="spd__addg"><label class="spd__f"><span>ยอดซื้อขั้นต่ำ (บาท)</span><input id="spdTh" type="number" min="0" step="1" value="${db.threshold}"></label><label class="spd__f"><span>วันที่กิจกรรม</span><input id="spdDate" type="date" value="${esc(db.date)}"></label></div><button type="button" class="abtn y" data-act="saveSet">บันทึกการตั้งค่า</button>` : '<p class="spd__hint">บัญชีของคุณดูได้อย่างเดียว</p>';
+      <button type="button" class="abtn" data-act="addItem">เพิ่มรายการ</button></details>` : `<p class="spd__hint">${store.cloud ? 'แก้จำนวนของได้ด้วย PIN ผู้จัดการ' : 'บัญชีของคุณดูได้อย่างเดียว'}</p>`}`; };
+  const paneL = () => { const l = db.records.filter(r => r.real !== false).filter(hit).filter(r => lf === 'all' || (lf === 'pts' ? r.pts : lf === 'gift' ? !r.pts : lf === 'web' ? r.src === 'web' : ['choose', 'won', 'pts'].includes(r.st))).slice().sort((a, b) => b.at - a.at);
+    return l.length ? `<div class="spd__tbl"><table><thead><tr><th>เวลา</th><th>สาขา</th><th>ใบเสร็จ / โค้ด</th><th>ยอด</th><th>ลูกค้า</th><th>ผล</th><th>สถานะ</th><th>พนักงาน</th></tr></thead><tbody>${l.slice(0, 300).map(r => `<tr><td>${tm(r.at)}</td><td>${esc(db.branches[r.b]?.name || r.b)}</td><td>${esc(r.bill)}</td><td>${r.amount == null ? 'ออนไลน์' : '฿' + fmt(r.amount)}</td><td>${esc(r.name || '')} ${esc(r.acct || '')}</td><td>${esc(resultOf(r))}</td><td><i class="spd__tag${['pts-ok', 'done'].includes(r.st) ? ' ok' : ''}">${ST[r.st] || r.st}</i>${r.qrViews ? ` <small>QR ${r.qrViews}×</small>` : ''}</td><td>${esc(r.okBy || r.givenBy || r.staff || '')}</td></tr>`).join('')}</tbody></table></div>${l.length > 300 ? `<p class="spd__hint">แสดง 300 จาก ${fmt(l.length)} รายการ ดาวน์โหลด Excel เพื่อดูทั้งหมด</p>` : ''}` : `<p class="empty">${q || lf !== 'all' ? 'ไม่พบรายการ' : 'ยังไม่มีการใช้สิทธิ์จริง'}</p>`; };
+  const paneSet = () => mgr() ? `<div class="spd__addg"><label class="spd__f"><span>ยอดซื้อขั้นต่ำ (บาท)</span><input id="spdTh" type="number" min="0" step="1" value="${db.threshold}"></label><label class="spd__f"><span>วันที่กิจกรรม</span><input id="spdDate" type="date" value="${esc(db.date)}"></label>
+      <label class="spd__f"><span>หมุนออนไลน์</span><select id="spdWeb"><option value="1"${db.webOpen !== false ? ' selected' : ''}>เปิด</option><option value="0"${db.webOpen === false ? ' selected' : ''}>ปิด</option></select></label></div><button type="button" class="abtn y" data-act="saveSet">บันทึกการตั้งค่า</button>` : `<p class="spd__hint">${store.cloud ? 'แก้การตั้งค่าได้ด้วย PIN ผู้จัดการ' : 'บัญชีของคุณดูได้อย่างเดียว'}</p>`;
 
   function wire() {
     const $ = s => root.querySelector(s);
-    root.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { if (busy || db.pending) return; br = b.dataset.b; try { localStorage.setItem(BK, br); } catch {} sfx('tap'); paint(); });
+    root.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { if (busy || pendingRec()) return; br = b.dataset.b; try { localStorage.setItem(BK, br); } catch {} sfx('tap'); paint(); });
     root.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { if (busy) return; real = b.dataset.mode === '1'; sfx('toggle'); paint(); });
-    root.querySelectorAll('[data-pane]').forEach(b => b.onclick = () => { pane = b.dataset.pane; paint(); });
-    [['#spdBill', 'bill'], ['#spdAmt', 'amount'], ['#spdStaff', 'staff']].forEach(([s, k]) => { const i = $(s); if (i) i.oninput = () => { form[k] = i.value; $('#spdErr').textContent = ''; }; });
+    root.querySelectorAll('[data-pane]').forEach(b => b.onclick = () => { pane = b.dataset.pane; q = ''; paint(); });
+    root.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { lf = b.dataset.lf; paint(); });
+    root.querySelectorAll('[data-cust]').forEach(b => b.onclick = () => { openCust = openCust === b.dataset.cust ? null : b.dataset.cust; paint(); });
+    const qi = $('#spdQ'); if (qi) qi.oninput = () => { q = qi.value; const at = qi.selectionStart; paint(); const n = $('#spdQ'); n.focus(); n.setSelectionRange(at, at); };
+    [['#spdBill', 'bill'], ['#spdAmt', 'amount'], ['#spdStaff', 'staff'], ['#spdPh', 'phone'], ['#spdNm', 'name']].forEach(([s, k]) => { const i = $(s); if (i) i.oninput = () => { form[k] = i.value; $('#spdErr').textContent = ''; }; });
     $('#spdGo').onclick = go;
     root.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
-    root.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => { const r = db.records.find(x => x.id === b.dataset.ok); if (!r) return; r.st = 'pts-ok'; r.okAt = Date.now(); r.okBy = who; persist(); log('spin', `บันทึกแต้ม +${r.pts} ใบเสร็จ ${r.bill}`, r.bill); sfx('pop'); paint(); });
-    root.querySelectorAll('[data-give]').forEach(b => b.onclick = () => { const r = db.records.find(x => x.id === b.dataset.give); if (!r) return; r.st = 'done'; r.givenAt = Date.now(); r.givenBy = who; persist(); log('spin', `มอบ ${r.itemName} ให้สมาชิก โค้ด ${r.bill}`, r.bill); sfx('bell'); toast(`มอบ ${r.itemName} แล้ว`); paint(); });
-    root.querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const x = B().items.find(y => y.id === b.dataset.hide); if (!x) return; x.archived = true; db.adjustments.push({ at: Date.now(), b: br, id: x.id, hide: true, by: who }); persist(); log('spin', `ซ่อนของรางวัล ${x.name} (${B().name})`); paint(); });
+    root.querySelectorAll('[data-qr]').forEach(b => b.onclick = () => openQr(b.dataset.qr));
+    root.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => ptsDone(b.dataset.ok));
+    root.querySelectorAll('[data-give]').forEach(b => b.onclick = async () => { b.disabled = true; try { const r = await store.give(b.dataset.give, who); log('spin', `มอบ ${r.itemName} ให้สมาชิก โค้ด ${r.bill}`, r.bill); sfx('bell'); toast(`มอบ ${r.itemName} แล้ว`); } catch (e) { fail(e); } refresh(); });
+    root.querySelectorAll('[data-hide]').forEach(b => b.onclick = async () => { const x = B().items.find(y => y.id === b.dataset.hide); try { await store.hidePrize(br, b.dataset.hide, who); log('spin', `ซ่อนของรางวัล ${x?.name} (${B().name})`); } catch (e) { fail(e); } refresh(); });
     const f = $('#spdFile'); if (f) f.onchange = async () => { const file = f.files[0]; if (!file) return; try { pendingFile = { name: file.name, d: fromFile(JSON.parse(await file.text())) }; } catch (e) { toast(e.message || 'อ่านไฟล์ไม่ได้'); } paint(); };
   }
 
-  function act(a) {
+  async function act(a) {
     const $ = s => root.querySelector(s);
     if (a === 'big') { big = !big; sfx('toggle'); paint(); if (big) $('#spdGo').focus(); return; }
     if (a === 'choose') return openChoose();
+    if (a === 'sync') { await refresh(); return toast('อัปเดตข้อมูลล่าสุดแล้ว'); }
+    if (a === 'lock') { await store.logout(); db = null; log('spin', 'ล็อกวงล้อ'); return paint(); }
     if (a === 'json') { download(new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' }), `AAP_12-12_Spin_${dayKey(Date.now())}.json`); log('spin', 'สำรอง JSON'); return; }
     if (a === 'xlsx') return exportX();
     if (a === 'restoreNo') { pendingFile = null; return paint(); }
-    if (a === 'restoreOk') { db = pendingFile.d; log('spin', `นำเข้าข้อมูลจาก ${pendingFile.name}`); pendingFile = null; persist(); rot = 0; toast('นำเข้าข้อมูลแล้ว'); return paint(); }
-    if (a === 'saveStock') { let n = 0; root.querySelectorAll('[data-q]').forEach(i => { const x = B().items.find(y => y.id === i.dataset.q), v = Math.round(+i.value);
-        if (x && Number.isFinite(v) && v >= 0 && v !== x.remaining) { db.adjustments.push({ at: Date.now(), b: br, id: x.id, from: x.remaining, to: v, by: who }); x.remaining = v; n++; } });
-      if (n) { persist(); log('spin', `ปรับจำนวนของรางวัล ${n} รายการ (${B().name})`); toast(`บันทึก ${n} รายการแล้ว`); } else toast('ไม่มีอะไรเปลี่ยน'); return paint(); }
-    if (a === 'addItem') { const name = $('#spdNN').value.trim(), q = Math.round(+$('#spdNQ').value), t = $('#spdNT').value;
-      if (!name) return toast('ใส่ชื่อของรางวัลก่อน'); if (!(q > 0)) return toast('จำนวนต้องมากกว่า 0');
-      B().items.push({ id: 'x' + Date.now().toString(36), name, emoji: $('#spdNE').value.trim() || '🎁', tier: t, original: q, remaining: q });
-      persist(); log('spin', `เพิ่มของรางวัล ${name} ×${q} (${B().name})`); toast('เพิ่มแล้ว'); return paint(); }
-    if (a === 'saveSet') { const th = Math.round(+$('#spdTh').value), d = $('#spdDate').value;
-      if (!(th >= 0)) return toast('ยอดขั้นต่ำไม่ถูกต้อง'); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('เลือกวันที่กิจกรรม');
-      db.threshold = th; db.date = d; persist(); log('spin', `ตั้งค่าขั้นต่ำ ฿${th} วันที่ ${d}`); toast('บันทึกการตั้งค่าแล้ว'); return paint(); }
+    if (a === 'restoreOk') { save(pendingFile.d); log('spin', `นำเข้าข้อมูลจาก ${pendingFile.name}`); pendingFile = null; rot = 0; toast('นำเข้าข้อมูลแล้ว'); return refresh(); }
+    try {
+      if (a === 'saveStock') { const ch = []; root.querySelectorAll('[data-q]').forEach(i => { const x = B().items.find(y => y.id === i.dataset.q), v = Math.round(+i.value);
+          if (x && Number.isFinite(v) && v >= 0 && v !== x.remaining) ch.push({ id: x.id, remaining: v }); });
+        if (!ch.length) return toast('ไม่มีอะไรเปลี่ยน');
+        await store.setStock(br, ch, who); log('spin', `ปรับจำนวนของรางวัล ${ch.length} รายการ (${B().name})`); toast(`บันทึก ${ch.length} รายการแล้ว`); return refresh(); }
+      if (a === 'addItem') { const name = $('#spdNN').value.trim(), qty = Math.round(+$('#spdNQ').value), tier = $('#spdNT').value;
+        if (!name) return toast('ใส่ชื่อของรางวัลก่อน'); if (!(qty > 0)) return toast('จำนวนต้องมากกว่า 0');
+        await store.addPrize(br, { name, emoji: $('#spdNE').value.trim() || '🎁', tier, qty }); log('spin', `เพิ่มของรางวัล ${name} ×${qty} (${B().name})`); toast('เพิ่มแล้ว'); return refresh(); }
+      if (a === 'saveSet') { const th = Math.round(+$('#spdTh').value), d = $('#spdDate').value, webOpen = $('#spdWeb').value === '1';
+        if (!(th >= 0)) return toast('ยอดขั้นต่ำไม่ถูกต้อง'); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return toast('เลือกวันที่กิจกรรม');
+        await store.setSettings({ threshold: th, date: d, webOpen }); log('spin', `ตั้งค่าขั้นต่ำ ฿${th} วันที่ ${d} ออนไลน์${webOpen ? 'เปิด' : 'ปิด'}`); toast('บันทึกการตั้งค่าแล้ว'); return refresh(); }
+    } catch (e) { fail(e); }
   }
 
-  function check() {
-    const bill = form.bill.trim(), amt = +form.amount, staff = form.staff.trim();
-    if (!bill) return 'กรอกเลขที่ใบเสร็จ';
-    const u = usedBill(db, bill); if (u) return `ใบเสร็จ ${bill} ใช้สิทธิ์แล้วเมื่อ ${tm(u.at)} (${db.branches[u.b]?.name || u.b})`;
-    if (!Number.isFinite(amt) || form.amount === '') return 'กรอกยอดซื้อ';
-    if (amt < db.threshold) return `ยอดซื้อ ฿${fmt(amt)} ยังไม่ถึงขั้นต่ำ ฿${fmt(db.threshold)}`;
-    if (!staff) return 'กรอกชื่อพนักงาน';
-    return '';
+  /* ---------- LINE points QR ---------- */
+  async function openQr(id) {
+    if (document.querySelector('.spq')) return;
+    let r; try { r = await store.pointsQr(id); } catch (e) { fail(e); return refresh(); }
+    log('spin', `เปิด QR LINE +${r.pts} แต้ม ${r.record.bill} (ครั้งที่ ${r.views})`, r.record.bill); sfx('pop');
+    qrPop({ pts: r.pts, url: r.url, views: r.views, bill: r.record.bill,
+      onDone: () => ptsDone(id, true),
+      onAgain: async () => { const n = await store.pointsQr(id); log('spin', `เปิด QR LINE อีกครั้ง ${n.record.bill} (ครั้งที่ ${n.views})`, n.record.bill); return { url: n.url, views: n.views }; },
+      onError: fail, onClose: () => refresh() });
+  }
+  async function ptsDone(id, fromPop) {
+    try { const r = await store.pointsDone(id, who); log('spin', `ลูกค้าสแกนรับ +${r.pts} แต้ม ${r.bill}`, r.bill); sfx('bell'); toast(`ให้ +${r.pts} แต้ม แล้ว (${r.bill})`); }
+    catch (e) { if (fromPop) throw e; fail(e); }
+    if (!fromPop) refresh();
   }
 
   async function go() {
-    if (busy || db.pending) return;
-    const err = real ? check() : ''; if (err) { const e = root.querySelector('#spdErr'); e.textContent = err; sfx('error'); if (big) toast(err); return; }
-    busy = true; const btn = root.querySelector('#spdGo'), res = root.querySelector('#spdRes'); btn.disabled = true; res.className = 'spd__res'; res.textContent = 'กำลังหมุน…';
-    root.querySelectorAll('[data-b],[data-mode]').forEach(b => b.disabled = true);
-    const sl = slots(db, br), i = pick(sl.length), t = sl[i], T = TIERS[t]; sfx('spin');
+    if (busy || pendingRec()) return;
+    const err = root.querySelector('#spdErr'), btn = root.querySelector('#spdGo'), res = root.querySelector('#spdRes');
+    const lockUI = on => { btn.disabled = on; root.querySelectorAll('[data-b],[data-mode]').forEach(b => b.disabled = on); };
+    if (!real) {
+      busy = true; lockUI(true); res.className = 'spd__res'; res.textContent = 'กำลังหมุน…';
+      const sl = slots(db, br), i = pick(sl.length), t = sl[i], T = TIERS[t]; sfx('spin');
+      rot = await turn(root.querySelector('#spdRot'), i, sl.length, { from: rot, reduce: RM, onTick: () => sfx('tap') });
+      sfx(T.gift ? 'bell' : 'pop'); busy = false; lockUI(false);
+      res.innerHTML = `<b>${T.th}</b> · ทดลอง ไม่บันทึก`; res.classList.add('on');
+      if (T.gift) openChoose({ demo: true, b: br, slot: t, bill: 'ทดลอง' }); else winPop({ kicker: 'ทดลอง · ไม่บันทึก', title: 'ได้แต้มสะสม!', pts: T.pts, color: T.c });
+      return;
+    }
+    const bill = form.bill.trim(), amt = +form.amount;
+    const bad = !bill ? 'กรอกเลขที่ใบเสร็จ' : form.amount === '' || !Number.isFinite(amt) ? 'กรอกยอดซื้อ' : amt < db.threshold ? `ยอดซื้อ ฿${fmt(amt)} ยังไม่ถึงขั้นต่ำ ฿${fmt(db.threshold)}` : !form.staff.trim() ? 'กรอกชื่อพนักงาน' : '';
+    if (bad) { err.textContent = bad; sfx('error'); if (big) toast(bad); return; }
+    busy = true; lockUI(true); res.className = 'spd__res'; res.textContent = 'กำลังตรวจสิทธิ์…';
+    let out; try { out = await store.deskSpin({ b: br, bill, amount: amt, staff: form.staff.trim(), phone: form.phone, name: form.name.trim() }); }
+    catch (e) { busy = false; lockUI(false); res.textContent = ''; err.textContent = e.message; sfx('error'); if (big) toast(e.message); if (e.auth) { db = null; paint(); } return; }
+    const { record: r, slots: sl, index: i } = out, T = TIERS[sl[i]];
+    if (sl.join() !== slots(db, br).join()) { root.querySelector('#spdW').innerHTML = wheelSVG(sl, { id: 'spdRot' }); root.querySelector('#spdRot').style.transform = `rotate(${rot}deg)`; }
+    res.textContent = 'กำลังหมุน…'; sfx('spin');
     rot = await turn(root.querySelector('#spdRot'), i, sl.length, { from: rot, reduce: RM, onTick: () => sfx('tap') });
     sfx(T.gift ? 'bell' : 'pop'); busy = false;
-    if (!real) { res.innerHTML = `<b>${T.th}</b> · ทดลอง ไม่บันทึก`; res.classList.add('on'); btn.disabled = false; root.querySelectorAll('[data-b],[data-mode]').forEach(b => b.disabled = false); if (T.gift) openChoose({ demo: true, b: br, slot: t, bill: 'ทดลอง' }); else winPop({ kicker: 'ทดลอง · ไม่บันทึก', title: 'ได้แต้มสะสม!', pts: T.pts, color: T.c }); return; }
-    const r = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), b: br, bill: form.bill.trim(), amount: +form.amount, staff: form.staff.trim(), by: user, slot: t, real: true };
-    if (T.gift) { r.st = 'choose'; db.pending = r; } else { r.pts = T.pts; r.st = 'pts'; }
-    db.records.push(r); persist(); log('spin', `หมุนจริง ใบเสร็จ ${r.bill} ได้ ${T.th}`, r.bill);
-    form.bill = ''; form.amount = '';
-    paint(); const res2 = root.querySelector('#spdRes'); res2.innerHTML = T.gift ? `<b>${T.th}!</b> ให้ลูกค้าเลือกของ` : `<b>+${T.pts} แต้ม</b> บันทึกในระบบสมาชิกแล้วกดยืนยันในคิวแต้ม`; res2.classList.add('on');
-    if (T.gift) openChoose(); else winPop({ kicker: `ใบเสร็จ ${r.bill}`, title: 'ได้แต้มสะสม!', pts: T.pts, color: T.c, sub: 'บันทึกแต้มในระบบสมาชิก แล้วกดยืนยันในคิว "แต้มรอบันทึก"' });
+    log('spin', `หมุนจริง ใบเสร็จ ${r.bill} ได้ ${T.th}`, r.bill);
+    form.bill = ''; form.amount = ''; form.phone = ''; form.name = '';
+    await refresh();
+    const res2 = root.querySelector('#spdRes'); if (res2) { res2.innerHTML = T.gift ? `<b>${T.th}!</b> ให้ลูกค้าเลือกของ` : `<b>+${T.pts} แต้ม</b> เปิด QR LINE ให้ลูกค้าสแกน`; res2.classList.add('on'); }
+    if (T.gift) openChoose();
+    else winPop({ kicker: `ใบเสร็จ ${r.bill}`, title: 'ได้แต้มสะสม!', pts: T.pts, color: T.c, sub: 'ขอมือถือลูกค้า แล้วเปิด QR LINE OA ให้สแกนรับแต้ม',
+      actions: [{ label: 'แสดง QR รับแต้ม', primary: true, onClick: () => setTimeout(() => openQr(r.id)) }, { label: 'ไว้ทีหลัง' }] });
   }
 
-  /* the customer picks one gift from the group they hit. Real spins can't be closed without a pick (the pending banner brings it back) */
+  /* the customer picks one gift from the group they hit. Real spins can't be closed without a pick (the banner brings it back) */
   function openChoose(demo) {
-    const r = demo || db.pending; if (!r) return;
-    const list = inStock(db, r.b, r.slot), T = TIERS[r.slot]; choice = null;
+    const r = demo || pendingRec(); if (!r || document.querySelector('.spd__sheet')) return;
+    const list = inStock(db, r.b, r.slot), T = TIERS[r.slot]; choice = list.length ? null : '-';
     const el = document.createElement('div'); el.className = 'spd__sheet'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spdCh');
-    el.innerHTML = `<div class="spd__card" style="--c:${T.c};--k:${T.ink}"><p class="spd__ck">${demo ? 'ทดลอง · ' : ''}ใบเสร็จ ${esc(r.bill)}</p><h2 id="spdCh"><span>ได้</span> ${T.th}!</h2><p>เลือกของ 1 ชิ้นจากกลุ่มนี้</p>
+    el.innerHTML = `<div class="spd__card" style="--c:${T.c};--k:${T.ink}"><p class="spd__ck">${demo ? 'ทดลอง · ' : ''}ใบเสร็จ ${esc(r.bill)}</p><h2 id="spdCh"><span>ได้</span> ${T.th}!</h2><p>${list.length ? 'เลือกของ 1 ชิ้นจากกลุ่มนี้' : 'ของกลุ่มนี้หมดพอดี เปลี่ยนเป็น 1 แต้ม'}</p>
       <div class="spd__ch pics">${list.map(x => `<button type="button" data-pick="${esc(x.id)}" aria-pressed="false">${picHTML(x)}<b>${esc(x.name)}</b><small>เหลือ ${fmt(x.remaining)}</small></button>`).join('')}</div>
-      <div class="spd__cf"><button type="button" class="spd__go" data-done disabled>ยืนยันรับรางวัล</button>${demo ? '<button type="button" class="abtn" data-close>ปิด</button>' : ''}</div></div>`;
+      <div class="spd__cf"><button type="button" class="spd__go" data-done${list.length ? ' disabled' : ''}>${list.length ? 'ยืนยันรับรางวัล' : 'เปลี่ยนเป็น 1 แต้ม'}</button>${demo ? '<button type="button" class="abtn" data-close>ปิด</button>' : ''}</div></div>`;
     document.body.append(el); sfx('pop');
     const done = el.querySelector('[data-done]');
     el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { choice = b.dataset.pick; sfx('tap'); el.querySelectorAll('[data-pick]').forEach(x => x.setAttribute('aria-pressed', x === b)); done.disabled = false; done.textContent = demo ? 'ทดลอง ไม่ตัดสต็อก' : 'ยืนยันรับรางวัล'; });
     const close = () => { el.remove(); root.querySelector('#spdGo')?.focus(); };
     el.querySelector('[data-close]')?.addEventListener('click', close);
-    done.onclick = () => { if (!choice) return; if (demo) { const x = list.find(y => y.id === choice); close(); return winPop({ kicker: 'ทดลอง · ไม่ตัดสต็อก', title: x.name, item: x, color: T.c === '#000' ? '#FFC23D' : T.c }); }
-      const x = db.branches[r.b].items.find(y => y.id === choice), rec = db.records.find(y => y.id === r.id);
-      if (!x || x.remaining <= 0) { toast('ของชิ้นนี้หมดแล้ว เลือกชิ้นอื่น'); return; }
-      x.remaining--; Object.assign(rec, { st: 'done', item: x.id, itemName: x.name, emoji: x.emoji }); db.pending = null; persist();
-      log('spin', `ลูกค้าเลือก ${x.name} ใบเสร็จ ${rec.bill}`, rec.bill); sfx('bell'); close(); paint(); winPop({ kicker: `ใบเสร็จ ${rec.bill}`, title: x.name, item: x, color: T.c === '#000' ? '#FFC23D' : T.c, sub: 'ตัดสต็อกแล้ว มอบของให้ลูกค้าได้เลย' }); };
+    done.onclick = async () => { if (!choice) return;
+      if (demo) { const x = list.find(y => y.id === choice); close(); return winPop({ kicker: 'ทดลอง · ไม่ตัดสต็อก', title: x.name, item: x, color: tint(T) }); }
+      done.disabled = true; let rec;
+      try { rec = await store.deskChoose({ id: r.id, item: choice, by: who }); }
+      catch (e) { toast(e.message); sfx('error'); close(); await refresh(); return openChoose(); }
+      close(); await refresh();
+      if (rec.pts) { log('spin', `ของหมด เปลี่ยนเป็น +1 แต้ม ใบเสร็จ ${rec.bill}`, rec.bill);
+        return winPop({ kicker: `ใบเสร็จ ${rec.bill}`, title: 'ได้แต้มสะสม!', pts: 1, color: TIERS.p1.c, sub: 'ของกลุ่มนี้หมด เปลี่ยนเป็น 1 แต้ม', actions: [{ label: 'แสดง QR รับแต้ม', primary: true, onClick: () => setTimeout(() => openQr(rec.id)) }, { label: 'ไว้ทีหลัง' }] }); }
+      const x = db.branches[rec.b]?.items.find(y => y.id === rec.item) || { id: rec.item, emoji: rec.emoji };
+      log('spin', `ลูกค้าเลือก ${rec.itemName} ใบเสร็จ ${rec.bill}`, rec.bill); sfx('bell');
+      winPop({ kicker: `ใบเสร็จ ${rec.bill}`, title: rec.itemName, item: x, color: tint(T), sub: 'ตัดสต็อกแล้ว มอบของให้ลูกค้าได้เลย' }); };
     el.querySelector('[data-pick]')?.focus();
   }
 
   function exportX() {
-    const rs = db.records.filter(r => r.real), res = r => r.pts ? `+${r.pts} แต้ม` : r.itemName || TIERS[r.slot].th;
-    const st = r => r.st === 'pts' ? 'แต้มรอบันทึก' : r.st === 'pts-ok' ? 'บันทึกแต้มแล้ว' : r.st === 'choose' ? 'รอเลือกของ' : r.st === 'won' ? 'รอรับที่สาขา' : 'มอบของแล้ว';
+    const rs = db.records.filter(r => r.real !== false).slice().sort((a, b) => a.at - b.at), cs = customers(db);
     download(xlsx([
-      { name: 'ประวัติ', title: `12.12 SPIN & WIN · ประวัติการใช้สิทธิ์ (${rs.length})`, cols: [18, 16, 18, 12, 26, 16, 16], head: ['เวลา', 'สาขา', 'ใบเสร็จ', 'ยอดซื้อ', 'ผล', 'สถานะ', 'พนักงาน'],
-        rows: rs.map(r => [{ v: r.at, f: 'date' }, db.branches[r.b]?.name || r.b, r.bill, r.amount == null ? 'ออนไลน์' : { v: r.amount, f: 'money' }, res(r), st(r), r.staff]) },
+      { name: 'ประวัติ', title: `12.12 SPIN & WIN · ประวัติการใช้สิทธิ์ (${rs.length})`, cols: [18, 16, 18, 12, 14, 16, 26, 16, 8, 16], head: ['เวลา', 'สาขา', 'ใบเสร็จ/โค้ด', 'ยอดซื้อ', 'เบอร์', 'ชื่อ', 'ผล', 'สถานะ', 'เปิด QR', 'พนักงาน'],
+        rows: rs.map(r => [{ v: r.at, f: 'date' }, db.branches[r.b]?.name || r.b, r.bill, r.amount == null ? 'ออนไลน์' : { v: +r.amount, f: 'money' }, r.acct || '', r.name || '', resultOf(r), ST[r.st] || r.st, { v: r.qrViews || 0, f: 'int' }, r.staff || '']) },
+      { name: 'ลูกค้า', title: `ลูกค้าที่ร่วมสนุก (${cs.length})`, cols: [14, 20, 8, 8, 8, 8, 18], head: ['เบอร์', 'ชื่อ', 'หมุน', 'แต้ม', 'ของ', 'ค้าง', 'ล่าสุด'],
+        rows: cs.map(c => [c.phone, c.name || '', { v: c.recs.length, f: 'int' }, { v: c.pts, f: 'int' }, { v: c.gifts, f: 'int' }, { v: c.open, f: 'int' }, { v: c.last, f: 'date' }]) },
       { name: 'สต็อก', title: 'ของรางวัลคงเหลือ', cols: [16, 32, 14, 10, 10, 10], head: ['สาขา', 'ของรางวัล', 'กลุ่ม', 'ตั้งต้น', 'คงเหลือ', 'แจกไป'],
         rows: ids(db).flatMap(b => live(db, b).map(x => [db.branches[b].name, x.name, TIERS[x.tier].th, { v: x.original, f: 'int' }, { v: x.remaining, f: 'int' }, { v: rs.filter(r => r.b === b && r.item === x.id).length, f: 'int' }])) },
     ]), `AAP_12-12_Spin_${dayKey(Date.now())}.xlsx`);
     log('spin', 'ดาวน์โหลดรายงาน Excel');
   }
 
-  const onKey = e => { if (e.key === 'Escape' && big && !document.querySelector('.spd__sheet')) { big = false; paint(); } };
+  const onKey = e => { if (e.key === 'Escape' && big && !document.querySelector('.spd__sheet,.spq,.spw')) { big = false; paint(); } };
   addEventListener('keydown', onKey);
+  /* Supabase: other counters and the website change data too, so pull every 20 s while nobody is mid-action */
+  if (store.cloud) poll = setInterval(() => { const a = document.activeElement;
+    if (!busy && db && S() && document.visibilityState === 'visible' && !document.querySelector('.spd__sheet,.spq,.spw') && !(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && root.contains(a))) refresh(); }, 20000);
   paint();
-  if (db.pending) openChoose();
-  return () => { removeEventListener('keydown', onKey); document.body.classList.remove('spd-big'); document.querySelector('.spd__sheet')?.remove(); };
+  if (!store.cloud || S()) refresh().then(() => { if (db && pendingRec()) openChoose(); });
+  return () => { alive = false; clearInterval(poll); removeEventListener('keydown', onKey); document.body.classList.remove('spd-big'); document.querySelectorAll('.spd__sheet,.spq').forEach(x => x.remove()); };
 }
