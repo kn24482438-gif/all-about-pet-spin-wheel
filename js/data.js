@@ -89,10 +89,14 @@ export const isBase = id => BASE.some(p => p.id === id);
 export const baseOf = id => BASE.find(p => p.id === id);
 export function applyCatalog(c = catalog()) {
   const list = [...BASE.map(b => ({ ...JSON.parse(JSON.stringify(b)), ...(c.edits[b.id] || {}) })), ...c.added.map(a => ({ ...JSON.parse(JSON.stringify(DEF[a.kind] || DEF.dry)), ...a, _new: true }))];
+  /* packs saved on Supabase win over this browser's copy, so every device shows the same 3D pack */
+  list.forEach(n => { const cp = CLOUD_PACKS[n.id]; if (cp) { n.pack = cp.pack; if (cp.color) n.color = cp.color; } });
   ALL.length = 0; PRODUCTS.length = 0;
   list.forEach(n => { const o = OBJ[n.id] || (OBJ[n.id] = {}); Object.keys(o).forEach(k => delete o[k]); Object.assign(o, n); ALL.push(o); if (!o.hidden) PRODUCTS.push(o); });
   const hv = HERO0.filter(id => !OBJ[id]?.hidden); HERO.length = 0; HERO.push(...(hv.length ? hv : HERO0));
 }
+export const CLOUD_PACKS = {};
+export function setCloudPacks(rows, replace = true) { if (replace) Object.keys(CLOUD_PACKS).forEach(k => delete CLOUD_PACKS[k]); rows.forEach(r => { if (r.pack) CLOUD_PACKS[r.product_id] = { pack: r.pack, color: r.color }; else delete CLOUD_PACKS[r.product_id]; }); applyCatalog(); }
 export function saveCatalog(c) { localStorage.setItem('aap-catalog', JSON.stringify(c)); applyCatalog(c); }
 export const byId = id => OBJ[id] || ALL.find(p => p.id === id);
 export const PET = { dog:'น้องหมา', cat:'น้องแมว' };

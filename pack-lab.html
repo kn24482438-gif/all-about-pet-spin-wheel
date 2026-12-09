@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pack Lab | ALLABOUTPET</title>
+<link rel="icon" type="image/svg+xml" href="img/mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Anuphan:wght@400;600;700&family=Kanit:wght@800&display=swap">
+<script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
+<style>
+:root{--ink:#14112A;--paper:#FFFCF6;--line:2px solid #000}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 'Anuphan',system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;padding:24px max(3vw,16px) 12px}
+h1{margin:0;font:400 clamp(40px,6vw,76px)/.9 'Anton',sans-serif}
+header p{margin:0;max-width:40em;color:#4A4362}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;padding:0 max(3vw,16px) 32px}
+.stage{position:relative;min-height:520px;border:var(--line);border-radius:22px;overflow:hidden;background:radial-gradient(70% 70% at 50% 35%,#fff,#EFE9FF 60%,#E2D8FF)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.hint{position:absolute;left:14px;bottom:12px;margin:0;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.85);font-size:13px;font-weight:600}
+.ruler{position:absolute;right:14px;bottom:12px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700}
+.ruler i{display:block;height:6px;border:2px solid var(--ink);border-top:0}
+aside{display:grid;align-content:start;gap:12px}
+.card{padding:16px;border:var(--line);border-radius:18px;background:#fff;box-shadow:5px 5px 0 #000}
+.card h2{margin:0 0 10px;font:800 19px/1.2 'Kanit',sans-serif}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tabs button{display:grid;place-items:center;gap:2px;min-height:58px;padding:4px;border:var(--line);border-radius:12px;background:#fff;font:700 12px/1.2 'Anuphan',sans-serif;cursor:pointer}
+.tabs button i{width:16px;height:16px;border-radius:50%;border:1.5px solid #000;background:var(--c)}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+label{display:grid;gap:4px;font-size:13px;font-weight:700}
+input,select{width:100%;height:44px;padding:0 10px;border:var(--line);border-radius:10px;background:#fff;font:600 16px 'Anuphan',sans-serif;color:var(--ink)}
+input[type=color]{padding:2px;height:44px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.f{display:grid;gap:10px}
+.up{display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border:2px dashed #000;border-radius:12px;background:#FBF8FF;font-weight:800;cursor:pointer}
+.up input{display:none}
+.auto{display:flex;align-items:center;gap:8px;font-weight:700}
+.auto input{width:20px;height:20px}
+.sw{display:inline-block;width:22px;height:22px;border-radius:6px;border:1.5px solid #000;vertical-align:middle}
+.note{margin:0;font-size:13px;color:#5A5370}
+.thumbs{grid-column:1/-1;padding:16px;border:var(--line);border-radius:18px;background:#fff}
+.thumbs h2{margin:0 0 4px;font:800 19px/1.2 'Kanit',sans-serif}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:12px}
+.tgrid figure{margin:0;display:grid;gap:6px;padding:10px;border:1.5px solid #000;border-radius:14px;background:#FBF8FF}
+.tgrid img{width:100%;aspect-ratio:1;object-fit:contain}
+.tgrid figcaption{font-size:13px;font-weight:700}
+.btn{height:46px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:800 15px 'Kanit',sans-serif;cursor:pointer}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.stage{min-height:380px}}
+</style>
+</head>
+<body>
+<header><h1>PACK LAB</h1><p>ทรง 3D ต้นแบบชุดเดียว สินค้าแต่ละชิ้นเป็นแค่ข้อมูล: เลือกทรง ใส่รูปหน้าสินค้า น้ำหนักหรือขนาด แล้วสี ชื่อ และขนาดเปลี่ยนตามเอง ขนาดบนชั้นเทียบกันตามจริง</p></header>
+<main>
+  <div class="stage" id="stage"><canvas id="c"></canvas><p class="hint">ลากเพื่อหมุน · แตะสินค้าเพื่อแก้</p><div class="ruler"><i id="rul"></i>10 ซม.</div></div>
+  <aside>
+    <div class="card"><h2>สินค้าบนชั้น</h2><div class="tabs" id="tabs"></div></div>
+    <div class="card f" id="form"></div>
+  </aside>
+  <section class="thumbs"><h2>รูปย่อสำหรับหน้ารวมสินค้า</h2><p class="note">สร้างจากโมเดลเดียวกันครั้งเดียวแล้วเก็บเป็นรูป หน้ารวม 2,000+ ชิ้นจึงไม่ต้องเปิด 3D ทุกชิ้น</p><div style="margin-top:10px"><button class="btn" id="mkThumbs">สร้างรูปย่อทั้งหมด</button></div><div class="tgrid" id="tgrid"></div></section>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from './js/vendor/RoomEnvironment.js';
+import { SHAPES, sizeOf, buildPack, disposePack } from './js/packKit.js';
+
+/* sample "photos" until real ones are uploaded: drawn here so the lab works offline */
+function sample(hue, label, kind) {
+  const c = document.createElement('canvas'); c.width = 600; c.height = 600; const x = c.getContext('2d');
+  const g = x.createRadialGradient(300, 260, 40, 300, 300, 300); g.addColorStop(0, `hsl(${hue} 85% 70%)`); g.addColorStop(1, `hsl(${hue} 75% 48%)`);
+  x.fillStyle = g; x.beginPath(); x.roundRect(30, 30, 540, 540, 60); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.9)'; x.beginPath(); x.ellipse(300, 380, 190, 70, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = `hsl(${(hue + 25) % 360} 60% 35%)`;
+  if (kind === 'kibble') for (let i = 0; i < 26; i++) { x.beginPath(); x.arc(160 + (i * 53) % 280, 350 + (i * 29) % 60, 18, 0, 7); x.fill(); }
+  else if (kind === 'sand') { x.fillStyle = '#EFE6D6'; for (let i = 0; i < 400; i++) { x.fillRect(130 + (i * 37) % 340, 330 + (i * 17) % 90, 6, 6); } }
+  else if (kind === 'fish') { x.beginPath(); x.ellipse(300, 360, 120, 45, 0, 0, 7); x.fill(); x.beginPath(); x.moveTo(410, 360); x.lineTo(470, 320); x.lineTo(470, 400); x.fill(); }
+  else if (kind === 'paste') { x.fillStyle = '#F7D9A8'; x.beginPath(); x.ellipse(300, 370, 150, 40, 0, 0, 7); x.fill(); }
+  else { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(190, 300, 220, 120, 20); x.fill(); }
+  x.fillStyle = '#fff'; x.font = '800 64px Kanit'; x.textAlign = 'center'; x.fillText(label, 300, 200);
+  x.font = '600 26px Anuphan'; x.fillText('รูปตัวอย่าง · ใส่รูปจริงได้', 300, 520);
+  const i = new Image(); i.src = c.toDataURL(); return i;
+}
+let items;
+
+/* ---------- scene ---------- */
+const cv = document.getElementById('c'), stage = document.getElementById('stage');
+const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(), pm = new THREE.PMREMGenerator(R); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
+scene.add(new THREE.AmbientLight(0xffffff, .5)); const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-40, 80, 120); scene.add(key);
+const cam = new THREE.PerspectiveCamera(28, 1, 1, 2000);
+const shelf = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 40), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: .8 })); scene.add(shelf);
+let packs = [], sel = 0, spin = 0, drag = null, auto = true;
+
+function layout() {
+  packs.forEach(p => { scene.remove(p); disposePack(p); });
+  packs = items.map(it => buildPack(it, it.photo.complete ? it.photo : null));
+  const gap = 7, widths = packs.map((p, i) => items[i].shape === 'stick' ? p.userData.size.w * (1 + (items[i].count || 4) * .62) : p.userData.size.w);
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (packs.length - 1); let x = -total / 2;
+  packs.forEach((p, i) => { const s = p.userData.size; p.position.set(x + widths[i] / 2, s.h / 2 + (items[i].shape === 'tissue' ? 0 : 0), 0); x += widths[i] + gap; p.userData.i = i; scene.add(p); });
+  shelf.scale.x = total + 30; shelf.position.y = -1;
+  const H = Math.max(...packs.map(p => p.userData.size.h)) + 10, W = total + 20;
+  const asp = stage.clientWidth / stage.clientHeight, fov = cam.fov * Math.PI / 180, dist = Math.max(H / 2 / Math.tan(fov / 2), W / 2 / Math.tan(fov / 2) / asp) * 1.12;
+  cam.position.set(0, H * .62, dist); cam.lookAt(0, H * .38, 0); cam.updateProjectionMatrix();
+  // 10 cm ruler in screen px
+  const a = new THREE.Vector3(0, 0, 0).project(cam), b = new THREE.Vector3(10, 0, 0).project(cam);
+  document.getElementById('rul').style.width = Math.abs(b.x - a.x) / 2 * stage.clientWidth + 'px';
+}
+function resize() { const w = stage.clientWidth, h = stage.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); layout(); }
+addEventListener('resize', resize);
+const loop = t => { if (auto) spin = Math.sin(t / 1800) * .45; packs.forEach((p, i) => { p.rotation.y = spin + (i === sel ? Math.sin(t / 900) * .04 : 0); p.scale.setScalar(i === sel ? 1.0 : 1); }); R.render(scene, cam); requestAnimationFrame(loop); };
+
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, s: spin, moved: false }; auto = false; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x; if (Math.abs(dx) > 3) drag.moved = true; spin = drag.s + dx / 120; });
+cv.addEventListener('pointerup', e => { if (drag && !drag.moved) pickAt(e); drag = null; setTimeout(() => auto = true, 2500); });
+function pickAt(e) { const r = cv.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, cam);
+  const hit = ray.intersectObjects(packs, true)[0]; if (!hit) return; let o = hit.object; while (o.parent && o.userData.i == null) o = o.parent; if (o.userData.i != null) { sel = o.userData.i; ui(); } }
+
+/* ---------- panel ---------- */
+const $ = s => document.querySelector(s);
+function ui() {
+  $('#tabs').innerHTML = items.map((it, i) => `<button type="button" data-i="${i}" aria-pressed="${i === sel}" style="--c:${packs[i]?.userData.color || '#ccc'}"><i></i>${SHAPES[it.shape].th}</button>`).join('');
+  $('#tabs').querySelectorAll('button').forEach(b => b.onclick = () => { sel = +b.dataset.i; ui(); });
+  const it = items[sel], s = sizeOf(it), useCm = it.shape === 'tissue' || !!it.cm;
+  $('#form').innerHTML = `<h2>แก้สินค้า</h2>
+    <label>ทรง<select id="fShape">${Object.entries(SHAPES).map(([k, v]) => `<option value="${k}"${k === it.shape ? ' selected' : ''}>${v.th}</option>`).join('')}</select></label>
+    <div class="row"><label>แบรนด์<input id="fBrand" value="${it.brand}"></label><label>ชื่อสินค้า<input id="fName" value="${it.name}"></label></div>
+    ${useCm ? `<div class="row3"><label>กว้าง ซม.<input id="fW" type="number" min="2" max="80" step=".5" value="${s.w.toFixed(1)}"></label><label>สูง ซม.<input id="fH" type="number" min="2" max="80" step=".5" value="${s.h.toFixed(1)}"></label><label>ลึก ซม.<input id="fD" type="number" min="1" max="60" step=".5" value="${s.d.toFixed(1)}"></label></div>`
+      : `<label>น้ำหนัก (กรัม)<input id="fG" type="number" min="10" max="40000" step="10" value="${it.grams}"></label>`}
+    ${it.shape === 'stick' ? `<label>จำนวนซองในแพ็ก<input id="fN" type="number" min="1" max="8" value="${it.count || 4}"></label>` : ''}
+    <label class="up">อัปโหลดรูปหน้าสินค้า<input id="fPhoto" type="file" accept="image/*"></label>
+    <div class="row"><label class="auto"><input id="fAuto" type="checkbox"${it.color ? '' : ' checked'}>สีจากรูปอัตโนมัติ</label><label>สีถุง<input id="fCol" type="color" value="${it.color || packs[sel]?.userData.color || '#B89BF5'}"${it.color ? '' : ' disabled'}></label></div>
+    <p class="note">ขนาดจริง ${s.w.toFixed(1)} × ${s.h.toFixed(1)} × ${s.d.toFixed(1)} ซม. · รูปที่ดีที่สุดคือถ่ายตรงหน้า ตัดพื้นหลังเป็น PNG · รูปอยู่ในเครื่องนี้ ไม่ได้อัปโหลดไปไหน</p>`;
+  const re = () => { layout(); ui(); };
+  $('#fShape').onchange = e => { it.shape = e.target.value; if (it.shape === 'tissue') it.cm = it.cm || { w: 22, h: 9, d: 11 }; else delete it.cm; it.grams = it.grams || SHAPES[it.shape].base; re(); };
+  $('#fBrand').onchange = e => { it.brand = e.target.value; re(); };
+  $('#fName').onchange = e => { it.name = e.target.value; re(); };
+  $('#fG')?.addEventListener('change', e => { it.grams = Math.max(10, +e.target.value || 10); re(); });
+  ['W', 'H', 'D'].forEach(k => $('#f' + k)?.addEventListener('change', () => { it.cm = { w: +$('#fW').value, h: +$('#fH').value, d: +$('#fD').value }; re(); }));
+  $('#fN')?.addEventListener('change', e => { it.count = +e.target.value; re(); });
+  $('#fAuto').onchange = e => { it.color = e.target.checked ? undefined : $('#fCol').value; re(); };
+  $('#fCol').oninput = e => { it.color = e.target.value; layout(); };
+  $('#fPhoto').onchange = e => { const f = e.target.files[0]; if (!f) return; const i = new Image(); i.onload = () => { it.photo = i; re(); }; i.src = URL.createObjectURL(f); };
+}
+
+/* ---------- thumbnails: same model, rendered once to a picture ---------- */
+const TR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); TR.setSize(320, 320); TR.outputColorSpace = THREE.SRGBColorSpace;
+function thumb(i) {
+  const sc = new THREE.Scene(); sc.environment = scene.environment; sc.add(new THREE.AmbientLight(0xffffff, .5)); const l = key.clone(); sc.add(l);
+  const p = buildPack(items[i], items[i].photo); p.rotation.y = -.35; sc.add(p);
+  const s = p.userData.size, w = items[i].shape === 'stick' ? s.w * (1 + (items[i].count || 4) * .62) : s.w, m = Math.max(w, s.h) * 1.25;
+  const c = new THREE.PerspectiveCamera(24, 1, 1, 4000); c.position.set(0, s.h * .1, m / 2 / Math.tan(12 * Math.PI / 180)); c.lookAt(0, 0, 0);
+  TR.render(sc, c); const url = TR.domElement.toDataURL('image/png'); disposePack(p); return url;
+}
+$('#mkThumbs').onclick = () => { $('#tgrid').innerHTML = items.map((it, i) => `<figure><img src="${thumb(i)}" alt="${it.name}"><figcaption>${it.name}</figcaption></figure>`).join(''); };
+
+await Promise.all(['400 60px Anton', '800 60px Kanit', '600 30px Anuphan', '700 30px Anuphan'].flatMap(f => [document.fonts.load(f, 'Aa1'), document.fonts.load(f, 'กขค')]));
+items = [
+  { shape: 'pouch', brand: 'ALLABOUTPET', name: 'ไก่ & ฟักทอง', grams: 1500, photo: sample(32, 'CHICKEN', 'kibble') },
+  { shape: 'litter', brand: 'CLUMPY', name: 'ทรายแมวเต้าหู้', grams: 6000, photo: sample(150, 'TOFU', 'sand') },
+  { shape: 'can', brand: 'NEKKO', name: 'ทูน่าในเยลลี่', grams: 400, photo: sample(205, 'TUNA', 'fish') },
+  { shape: 'stick', brand: 'CIAO', name: 'แมวเลีย ทูน่า', grams: 15, count: 4, photo: sample(330, 'CHURU', 'paste') },
+  { shape: 'tissue', brand: 'PETSOFT', name: 'ทิชชู่สัตว์เลี้ยง', cm: { w: 22, h: 9, d: 11 }, sheets: 150, photo: sample(265, 'SOFT', 'box') },
+];
+await Promise.all(items.map(it => it.photo.decode().catch(() => {})));
+resize(); ui(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>

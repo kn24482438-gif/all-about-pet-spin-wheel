@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
-import { byId, bitURL, BITS, brandOf } from './data.js';
+import { byId, bitURL, BITS, brandOf, ALL } from './data.js';
+import { buildPack, gramsOf } from './packKit.js';
 
 export const PHONE = () => innerWidth < 820;
 let renderer, scene, camera, vw = innerWidth, vh = innerHeight;
@@ -23,6 +24,7 @@ export async function initGL() {
     // Thai glyphs live in their own font files (unicode-range): ask for Thai text too, or Thai copy blinks in later
     ...['400 100px Anton', '800 60px Kanit', '400 30px Anuphan', '600 30px Anuphan', '700 30px Anuphan'].flatMap(f => [document.fonts.load(f, 'Aa1'), document.fonts.load(f, 'กขคไทย')]),
     ...Object.keys(BITS).map(k => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = bitURL(k); imgs[k] = i; })),
+    ...ALL.filter(p => p.pack?.photo).map(p => loadPhoto(p.pack.photo)),
   ]);
 }
 function resize() {
@@ -160,6 +162,35 @@ function shadowTexture() {
   return (shadowTex = new THREE.CanvasTexture(cv));
 }
 
+/* ---------- pack templates (packKit): a product with p.pack = { shape, photo, grams?, cm?, count?, sheets? } gets the
+   template model with its photo on the front instead of the drawn pouch. The model is scaled to sit in the same 1 × 1.42
+   box as the pouch, so every page that places packs keeps its layout. ---------- */
+const photos = {};
+export function loadPhoto(src) {
+  if (!src) return Promise.resolve(null);
+  let i = photos[src]; if (i?._done) return Promise.resolve(i._ok ? i : null);
+  if (!i) { i = photos[src] = new Image(); i.decoding = 'async'; if (!src.startsWith('data:')) i.crossOrigin = 'anonymous'; /* Storage URL: keep the canvas readable for thumbnails */ i.onload = () => { i._done = i._ok = true; }; i.onerror = () => { i._done = true; }; i.src = src; }
+  return new Promise(r => { i.addEventListener('load', () => r(i), { once: true }); i.addEventListener('error', () => r(null), { once: true }); });
+}
+const photoNow = src => photos[src]?._ok ? photos[src] : null;
+export const packIn = p => ({ shape: p.pack.shape, name: p.th, brand: brandOf(p).name, color: p.color, grams: +p.pack.grams || gramsOf(p.sizes?.[0]?.[0]) || undefined, cm: p.pack.cm, count: p.pack.count, sheets: p.pack.sheets });
+export const KIT_H = 1.42;
+function kitModel(p) {
+  const g = buildPack(packIn(p), photoNow(p.pack.photo)), box = new THREE.Box3().setFromObject(g), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  g.position.sub(c); const w = new THREE.Group(); w.add(g); w.scale.setScalar(Math.min(1 / size.x, KIT_H / size.y)); return w;
+}
+const kitCache = {};
+function kitFor(id) {
+  if (kitCache[id]) return kitCache[id];
+  const p = byId(id), m = kitModel(p);
+  if (!p.pack.photo || photoNow(p.pack.photo)) kitCache[id] = m; // a photo still loading: draw without it, build again next time
+  else loadPhoto(p.pack.photo).then(() => forget(id));
+  return m;
+}
+const usesKit = p => !!p?.pack?.shape;
+const clr = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+const clrMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false, transparent: true });
+
 let packN = 0;
 export class Pack {
   constructor() {
@@ -172,12 +203,22 @@ export class Pack {
     this.idx = packN++ % 128; this.f.onBeforeRender = r => r.clearDepth();
     this.sm = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false });
     this.sh = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.5), this.sm); this.sh.renderOrder = -1;
-    scene.add(this.g, this.sh); this.id = null; this.visible(false);
+    this.clr = new THREE.Mesh(clr, clrMat); this.clr.frustumCulled = false; this.clr.onBeforeRender = r => r.clearDepth(); this.clr.visible = false; this.g.add(this.clr);
+    scene.add(this.g, this.sh); this.id = null; this.kit = null; this.visible(false);
   }
   set(id) {
-    if (this.id === id) return; this.id = id; const p = byId(id), t = textures(id), g = pouchGeo(p.shape);
+    const p = byId(id), k = usesKit(p) ? kitFor(id) : null;
+    if (this.id === id && this.src === k) return; this.id = id; this.src = k; this.dropKit();
+    if (k) { // own copy (materials too, for opacity), textures and geometry shared
+      this.kit = k.clone(); this.kit.traverse(o => { if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(m => Object.assign(m.clone(), { transparent: true })) : Object.assign(o.material.clone(), { transparent: true }); });
+      this.g.add(this.kit); this.H = KIT_H; this.f.visible = this.b.visible = false; this.clr.visible = true; return;
+    }
+    this.f.visible = this.b.visible = true; this.clr.visible = false;
+    const t = textures(id), g = pouchGeo(p.shape);
     this.H = p.shape.h; this.f.geometry = g.f; this.b.geometry = g.b; this.mf.map = t.f; this.mb.map = t.b; this.mf.needsUpdate = this.mb.needsUpdate = true;
   }
+  kitMats(f) { this.kit?.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(f); }); }
+  dropKit() { if (!this.kit) return; this.kitMats(m => m.dispose()); this.g.remove(this.kit); this.kit = null; }
   visible(v) { this.g.visible = this.sh.visible = v; }
   place(s) {
     if (!this.id || s.op <= 0.01) return this.visible(false);
@@ -185,6 +226,7 @@ export class Pack {
     const sc = s.h / this.H;
     this.g.position.set(s.x - vw / 2, vh / 2 - s.y, s.z || 0);
     const ro = Math.round((s.z || 0) * 4) * 256 + this.idx * 2; this.f.renderOrder = ro; this.b.renderOrder = ro + 1;
+    if (this.kit) { this.clr.renderOrder = ro; this.kit.traverse(o => { if (o.isMesh) o.renderOrder = ro + 1; }); const op = Math.min(1, s.op); this.kitMats(m => { m.opacity = op; }); }
     this.g.scale.set(sc * (s.sx || 1), sc * (s.sy || 1), sc);
     this.g.rotation.set((s.rx || 0) * Math.PI / 180, (s.ry || 0) * Math.PI / 180, -(s.rz || 0) * Math.PI / 180);
     this.mf.opacity = this.mb.opacity = Math.min(1, s.op);
@@ -195,8 +237,8 @@ export class Pack {
     this.sh.scale.set(s.h * .8 * Math.max(.3, Math.abs(Math.cos(this.g.rotation.y))), s.h * .9, 1);
     this.sm.opacity = .5 * s.op * shf;
   }
-  hit(ray) { return this.g.visible && ray.intersectObjects([this.f, this.b]).length > 0; }
-  dispose() { scene.remove(this.g, this.sh); this.mf.dispose(); this.mb.dispose(); this.sm.dispose(); }
+  hit(ray) { return this.g.visible && (this.kit ? ray.intersectObject(this.kit, true) : ray.intersectObjects([this.f, this.b])).length > 0; }
+  dispose() { this.dropKit(); scene.remove(this.g, this.sh); this.mf.dispose(); this.mb.dispose(); this.sm.dispose(); }
 }
 const ray = new THREE.Raycaster();
 export function raycast(packs, x, y) {
@@ -211,18 +253,33 @@ export function clear() { renderer.clear(); }
 /* ---------- 3D thumbnails for cards ---------- */
 const thumbs = {};
 /* drop cached pouch art after a product is edited in the back office */
-export function forget(id) { delete texCache[id]; delete thumbs[id + 'true']; delete thumbs[id + 'false']; }
+export function forget(id) { delete texCache[id]; delete kitCache[id]; delete thumbs[id + 'true']; delete thumbs[id + 'false']; }
 export function thumb(id, back = false) {
   const key = id + back; if (thumbs[key]) return thumbs[key];
-  const p = byId(id), W = 360, H = 460;
+  const p = byId(id), k = usesKit(p) ? kitFor(id) : null, url = shot(p, back, k);
+  if (!k || kitCache[id] === k) thumbs[key] = url; // not cached while the photo is still loading
+  return url;
+}
+/* back-office preview of a product that is not saved yet (no cache) */
+export function previewThumb(p, back = false) {
+  if (!usesKit(p)) return shot(p, back, null);
+  const k = kitModel(p), url = shot(p, back, k);
+  k.traverse(o => { if (o.isMesh) { o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.map?.dispose(); m.dispose(); }); } });
+  return url;
+}
+function shot(p, back, kit) {
+  const W = 360, H = 460;
   const r2 = thumb.r || (thumb.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
   r2.setSize(W, H, false); r2.setPixelRatio(1); r2.outputColorSpace = THREE.SRGBColorSpace;
   const sc = new THREE.Scene(); sc.environment = scene.environment; sc.add(new THREE.AmbientLight(0xffffff, .55));
   const l = new THREE.DirectionalLight(0xffffff, 1.1); l.position.set(-.6, .9, 1.4); sc.add(l);
   const cam = new THREE.PerspectiveCamera(30, W / H, .1, 50); cam.position.set(0, .05, 3.6);
-  const t = textures(id), g = pouchGeo(p.shape), grp = new THREE.Group();
-  const m = map => new THREE.MeshPhysicalMaterial({ map, roughness: .42, clearcoat: .7, clearcoatRoughness: .28, envMapIntensity: .5 });
-  grp.add(new THREE.Mesh(g.f, m(t.f)), new THREE.Mesh(g.b, m(t.b)));
-  grp.rotation.set(.06, (back ? Math.PI : 0) - .32, back ? -.05 : .05); grp.scale.setScalar(1.36 / p.shape.h); sc.add(grp);
-  r2.render(sc, cam); return (thumbs[key] = r2.domElement.toDataURL('image/png'));
+  const grp = new THREE.Group(); let mats = [];
+  if (kit) grp.add(kit);
+  else { const t = textures(p.id), g = pouchGeo(p.shape);
+    const m = map => new THREE.MeshPhysicalMaterial({ map, roughness: .42, clearcoat: .7, clearcoatRoughness: .28, envMapIntensity: .5 });
+    mats = [m(t.f), m(t.b)]; grp.add(new THREE.Mesh(g.f, mats[0]), new THREE.Mesh(g.b, mats[1])); }
+  grp.rotation.set(.06, (back ? Math.PI : 0) - .32, back ? -.05 : .05); grp.scale.setScalar(1.36 / (kit ? KIT_H : p.shape.h)); sc.add(grp);
+  r2.render(sc, cam); const url = r2.domElement.toDataURL('image/png');
+  grp.remove(kit); mats.forEach(m => m.dispose()); return url;
 }

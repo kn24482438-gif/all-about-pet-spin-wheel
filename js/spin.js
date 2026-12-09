@@ -5,6 +5,7 @@
    Front-end demo: everything lives in this browser's localStorage, one main device per branch. */
 
 import qrcode from './vendor/qrcode.js';
+import { LINE_OA } from './spinConfig.js';
 
 export const KEY = 'aap-spin1212';
 /* soft pastel slices with one deep-ink jackpot slice: calm next to the site's brights, still easy to read from across the counter */
@@ -150,11 +151,11 @@ export function winPop(o) {
 
 /* ---------- LINE OA points QR, staff screen only. Drawn here from the link (no image file, nothing sent anywhere).
    It shows for 60 seconds, then hides itself; "แสดงอีกครั้ง" asks again (and is counted). ---------- */
-export function qrSVG(url) {
+export function qrSVG(url, label = 'QR รับแต้ม LINE') {
   const q = qrcode(0, 'M'); q.addData(url); q.make();
   const n = q.getModuleCount(), m = 4; let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + m} ${y + m}h1v1h-1z`;
-  return `<svg class="spq__svg" viewBox="0 0 ${n + m * 2} ${n + m * 2}" shape-rendering="crispEdges" role="img" aria-label="QR รับแต้ม LINE"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#06C755"/></svg>`;
+  return `<svg class="spq__svg" viewBox="0 0 ${n + m * 2} ${n + m * 2}" shape-rendering="crispEdges" role="img" aria-label="${escH(label)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#06C755"/></svg>`;
 }
 /* o: { pts, url, views, bill, who, onDone(): Promise, onAgain(): Promise<{url,views}> } */
 export function qrPop(o) {
@@ -176,5 +177,28 @@ export function qrPop(o) {
   const key = e => { if (e.key === 'Escape') close(); };
   function close() { clearInterval(timer); el.remove(); removeEventListener('keydown', key); o.onClose?.(); }
   addEventListener('keydown', key); document.body.append(el); draw(); tick(); el.querySelector('[data-ok]')?.focus();
+  return close;
+}
+
+/* Step 2 after a points scan, or "join" for a customer who is not a member yet: a QR that opens the shop's LINE OA.
+   It is the public add-friend link, so it does not time out and is not counted.
+   o: { mode: 'slip' | 'join', pts, bill, onClose } */
+export function slipPop(o = {}) {
+  document.querySelector('.spq.slip')?.remove();
+  const join = o.mode === 'join', el = document.createElement('div');
+  el.className = 'spq slip'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'spqS');
+  el.innerHTML = `<div class="spq__card">
+      <p class="spq__k"><span>LINE OA · ALLABOUTPET ${escH(LINE_OA.id)}</span><span>${join ? 'สมาชิกใหม่' : 'ขั้นที่ 2/2'}</span></p>
+      ${join ? '' : `<ol class="spq__steps" aria-label="ขั้นตอน"><li class="ok"><i>✓</i>สแกนรับ +${escH(o.pts || '')} แต้มแล้ว</li><li class="on"><i>2</i>ส่งสลิปรับแต้มเพิ่ม</li></ol>`}
+      <h2 id="spqS" class="spq__h spq__h--s">${join ? 'สแกนแอดไลน์ <small>เป็นสมาชิกแล้วสะสมแต้มได้ทันที</small>' : 'ส่งสลิปรับแต้มเพิ่ม <small>สแกนเพื่อเปิดแชท LINE OA</small>'}</h2>
+      <div class="spq__qr">${qrSVG(LINE_OA.url, 'QR แอด LINE OA ALLABOUTPET')}</div>
+      <div class="spq__say"><b>บอกลูกค้า</b><p>${join ? `“สแกนเพื่อแอดไลน์ร้าน ${escH(LINE_OA.id)} แล้วส่งรูปสลิปในแชท รับแต้มสะสมได้เลยค่ะ”` : `“สแกนแอดไลน์ร้าน แล้วส่งรูปสลิปในแชท รับแต้มเพิ่มตามยอดซื้อค่ะ”`}</p></div>
+      <div class="spq__act"><button type="button" class="spq__ok" data-x>${join ? 'เสร็จแล้ว' : 'บอกลูกค้าแล้ว เสร็จสิ้น'}</button></div>
+    </div>`;
+  const key = e => { if (e.key === 'Escape') close(); };
+  function close() { el.remove(); removeEventListener('keydown', key); o.onClose?.(); }
+  el.querySelector('[data-x]').onclick = close;
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  addEventListener('keydown', key); document.body.append(el); el.querySelector('[data-x]').focus();
   return close;
 }
