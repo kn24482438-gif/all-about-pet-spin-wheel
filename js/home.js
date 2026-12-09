@@ -220,7 +220,7 @@ export function mountHome(app, withIntro) {
     const p = byId(flav(target)), [en, th] = s === 3 ? [p.en, p.th + ' · ' + p.blurb] : STEPS[s];
     const els = [$('#inHead'), $('#inNum')];
     els.forEach(el => el.animate([{ translate: '0 0', opacity: 1 }, { translate: '0 -10px', opacity: 0 }], { duration: RM ? 0 : 240, fill: 'forwards' }).onfinish = () => {
-      if (el.id === 'inNum') el.textContent = '0' + (s + 1); else { $('#inEn').textContent = en; $('#inTh').textContent = th; }
+      if (el.id === 'inNum') el.textContent = '0' + (s + 1); else if ($('#inEn')) { $('#inEn').textContent = en; $('#inTh').textContent = th; }
       el.animate([{ translate: '0 14px', opacity: 0 }, { translate: '0 0', opacity: 1 }], { duration: RM ? 0 : 460, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }); });
   }
   swapText(0); app.querySelector('#inSteps button').classList.add('on');
