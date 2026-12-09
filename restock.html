@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือเติมสต๊อก</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="img/mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Anuphan:wght@400;600;700&family=Kanit:wght@800&display=swap">
+<style>
+:root{--ink:#14112A;--bg:#F4ECDD;--card:#fff;--y:#FFC23D;--g:#06C755;--p:#D6C8FF;--pink:#FFC6DC;--soft:#FFF7DD;--line:3px solid var(--ink);--mute:#5A5470}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 'Anuphan',system-ui,sans-serif}
+img{max-width:100%;display:block}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 80px}
+h1,h2,h3{font-family:'Kanit',sans-serif;font-weight:800;line-height:1.2;margin:0}
+.disp{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:.01em}
+a{color:inherit}
+/* top */
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff}
+.top__in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.top__in b{font-family:'Anton';font-weight:400;font-size:20px;letter-spacing:.02em}
+.top__in span{flex:1;font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:var(--line);background:var(--y);color:var(--ink);font:800 15px/1 'Kanit';text-decoration:none;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.top .btn{border-color:#fff;box-shadow:none;min-height:38px;font-size:14px}
+.hero{padding:28px 0 8px}
+.hero .k{display:inline-block;padding:4px 10px;background:var(--ink);color:var(--y);font:400 15px 'Anton';letter-spacing:.04em}
+.hero h1{font-size:clamp(34px,8vw,58px);margin:10px 0 8px}
+.hero p{margin:0;font-size:18px;color:var(--mute)}
+/* cheat sheet */
+.cheat{margin:22px 0;border:var(--line);background:var(--card);box-shadow:6px 6px 0 var(--ink)}
+.cheat h2{padding:12px 16px;background:var(--y);border-bottom:var(--line);font-size:22px}
+.cheat ol{list-style:none;margin:0;padding:6px 16px 12px}
+.cheat li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;padding:12px 0;border-bottom:2px dashed #D9D2C2}
+.cheat li:last-child{border-bottom:0}
+.n{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--y);font:400 20px 'Anton'}
+.cheat b{font-family:'Kanit';font-weight:800;font-size:18px}
+.cheat small{display:block;color:var(--mute);font-size:15px;line-height:1.45}
+/* toc */
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.toc a{padding:8px 12px;border:2px solid var(--ink);background:#fff;font-weight:700;font-size:14.5px;text-decoration:none}
+/* steps */
+.step{margin:34px 0 0;scroll-margin-top:70px}
+.step__h{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.step__h .n{width:48px;height:48px;font-size:24px;flex:none}
+.step__h h2{font-size:clamp(24px,5.4vw,32px)}
+.step__h p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.card{border:var(--line);background:var(--card);padding:16px;box-shadow:4px 4px 0 var(--ink)}
+.do{margin:0;padding-left:22px}
+.do li{margin:0 0 8px}
+.do li::marker{font-weight:800}
+.do small{display:block;color:var(--mute);font-size:14.5px}
+.say{position:relative;margin:14px 0 0;padding:14px 16px 14px 54px;border-radius:18px;background:var(--soft);border:2px solid #E9D59A}
+.say::before{content:"พูด";position:absolute;left:12px;top:14px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--y);font:800 12px 'Kanit'}
+.say q{display:block;font-weight:700;font-size:18px;line-height:1.5;quotes:"“" "”"}
+.say q+q{margin-top:8px}
+.say small{display:block;margin-top:6px;color:#7A5B00;font-size:14px}
+.warn{margin:14px 0 0;padding:12px 14px;border-left:6px solid #E5484D;background:#FFF0F0;font-size:15.5px}
+.warn b{color:#B42318}
+.ok{margin:14px 0 0;padding:12px 14px;border-left:6px solid var(--g);background:#ECFBF2;font-size:15.5px}
+figure{margin:0}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shots.one{grid-template-columns:1fr}
+.shot{border:var(--line);background:#fff;overflow:hidden}
+.shot img{width:100%;height:auto;aspect-ratio:auto}
+.shot.tall img{max-height:560px;object-fit:cover;object-position:top}
+figcaption{padding:6px 10px;border-top:2px solid var(--ink);font-size:13.5px;font-weight:700;background:#FBF8F1}
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 0}
+.branch div{padding:12px;border:var(--line);text-align:center;font-weight:700}
+.branch div:first-child{background:var(--pink)}.branch div:last-child{background:#BFE9C2}
+.branch b{display:block;font:800 22px 'Kanit'}
+@media(max-width:420px){.branch{grid-template-columns:1fr}}
+/* faq */
+.faq details{border:var(--line);background:#fff;margin:0 0 10px}
+.faq summary{padding:14px 16px;font:800 17px/1.35 'Kanit';cursor:pointer;list-style:none;display:flex;gap:10px}
+.faq summary::before{content:"?";flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--y);font-size:15px}
+.faq details[open] summary{border-bottom:2px dashed #D9D2C2}
+.faq .a{padding:12px 16px 14px}
+.faq .a p{margin:0 0 8px}
+.never{border:var(--line);background:var(--ink);color:#fff;padding:18px;box-shadow:4px 4px 0 #E5484D}
+.never h2{color:#FF8A8F;font-size:24px;margin-bottom:8px}
+.never li{margin:0 0 8px}
+.mgr{background:#EFEAFB}
+footer{margin-top:40px;font-size:14px;color:var(--mute);text-align:center}
+@media print{
+  .top,.toc,.noprint{display:none!important}
+  body{background:#fff;font-size:13px}
+  .card,.cheat,.shot{box-shadow:none}
+  .step{break-inside:avoid-page;margin-top:18px}
+  .shots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .shot.tall img{max-height:340px}
+  .shots{gap:8px}
+  .faq details{break-inside:avoid}.faq details:not([open]) .a{display:block}
+}
+
+.part{margin:44px 0 0;padding:14px 16px;background:var(--ink);color:#fff;border:var(--line)}
+.part h2{font-size:clamp(24px,5.4vw,34px);color:var(--y)}
+.part p{margin:4px 0 0;opacity:.85;font-size:15.5px}
+.who{display:inline-block;margin-top:8px;padding:3px 10px;background:var(--y);color:var(--ink);font:800 13px 'Kanit'}
+.where{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 0}
+.where div{padding:14px;border:var(--line);background:#fff}
+.where div:first-child{background:#ECFBF2}.where div:last-child{background:#FFF7DD}
+.where b{display:block;font:800 18px 'Kanit';margin-bottom:4px}
+.where ul{margin:0;padding-left:20px;font-size:15px}
+@media(max-width:560px){.where{grid-template-columns:1fr}}
+.shots.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:560px){.shots.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
+kbd{display:inline-block;padding:0 7px;border:2px solid var(--ink);background:var(--y);font:800 14px/1.5 'Kanit';white-space:nowrap}
+@media print{
+  .grid{grid-template-columns:1fr;gap:8px}
+  .step,#faq{break-inside:auto;margin-top:12px}
+  .part{margin-top:0}
+  #a,#a2,#b,#c,#faq{break-before:page}
+  .card,.shot,.where,.cheat,.faq details{break-inside:avoid}
+  .card{padding:10px 12px}
+  .do li{margin-bottom:4px}
+  .ok,.warn{margin-top:8px;padding:8px 10px;font-size:12.5px}
+  .shots,.shots.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:640px}
+  .shot img{max-height:330px;object-fit:cover;object-position:top}
+  figcaption{font-size:11px;padding:4px 6px}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top__in"><b>STOCK</b><span>คู่มือเติมสต๊อก &amp; เพิ่มรายการใหม่</span><a class="btn noprint" href="guide.html">คู่มือวงล้อ</a><button class="btn noprint" type="button" onclick="print()">พิมพ์ / PDF</button></div></header>
+<main class="wrap">
+
+<section class="hero">
+  <span class="k">STOCK GUIDE</span>
+  <h1>เติมสต๊อก<br>และเพิ่มของใหม่</h1>
+  <p>3 เรื่องในเล่มเดียว: <b>A</b> ของรางวัลวงล้อ · <b>B</b> รับสินค้าเข้าสต๊อก · <b>C</b> เพิ่มสินค้าใหม่พร้อมแพ็กเกจ 3D ทำบนมือถือได้ทั้งหมด</p>
+</section>
+
+<section class="cheat" aria-labelledby="cheatH">
+  <h2 id="cheatH">สรุปสั้น จำแค่นี้</h2>
+  <ol>
+    <li><span class="n">A</span><div><b>ของรางวัลหมด → แท็บ “ของรางวัล” แก้ตัวเลข → <kbd>บันทึกจำนวน</kbd></b><small>ต้องใช้ PIN ผู้จัดการ · ตัวเลขคือ “คงเหลือจริงตอนนี้” ไม่ใช่จำนวนที่เติม</small></div></li>
+    <li><span class="n">B</span><div><b>ของมาส่ง → สต๊อก → <kbd>รับของเข้า</kbd> → เลือกสินค้า ขนาด จำนวน วันหมดอายุ</b><small>ใส่เลขใบส่งของในหมายเหตุ จะตามย้อนหลังได้</small></div></li>
+    <li><span class="n">C</span><div><b>สินค้าใหม่ → สินค้า → <kbd>+ เพิ่มสินค้า</kbd> → ชื่อ ขนาด ราคา สต๊อก → แพ็กเกจ 3D</b><small>รูปแพ็กเกจต้องใช้ PIN ผู้จัดการตอนบันทึก</small></div></li>
+  </ol>
+</section>
+
+<div class="where">
+  <div><b>✓ แชร์ทุกเครื่อง ทุกสาขา</b><ul><li>จำนวนของรางวัลวงล้อ (แยกตามสาขา)</li><li>ของรางวัลที่เพิ่มใหม่ / ซ่อน</li><li>รูปและรูปทรงแพ็กเกจ 3D</li></ul></div>
+  <div><b>⚠ ตอนนี้บันทึกในเครื่องนี้เท่านั้น</b><ul><li>สต๊อกสินค้าหน้าร้าน (รับของเข้า)</li><li>ชื่อ ราคา ขนาดของสินค้าใหม่</li></ul><small style="display:block;margin-top:6px;font-size:13.5px;color:var(--mute)">ให้ทำที่เครื่องหลักของสาขาเครื่องเดียว อย่าล้างข้อมูลเบราว์เซอร์</small></div>
+</div>
+
+<nav class="toc" aria-label="สารบัญ" style="margin-top:18px">
+  <a href="#a">A ของรางวัลวงล้อ</a><a href="#a1">A1 เติมจำนวน</a><a href="#a2">A2 เพิ่มของรางวัล</a><a href="#a3">A3 ซ่อน</a><a href="#b">B รับของเข้า</a><a href="#c">C เพิ่มสินค้าใหม่</a><a href="#faq">ปัญหาที่เจอบ่อย</a>
+</nav>
+
+<!-- ================= A ================= -->
+<section class="part" id="a"><h2>A · ของรางวัลวงล้อ</h2><p>เติมของ เพิ่มของรางวัลใหม่ หรือซ่อนของที่เลิกแจก</p><span class="who">ผู้จัดการ · ใช้ PIN ผู้จัดการ</span></section>
+
+<section class="step" id="a1">
+  <div class="step__h"><span class="n">A1</span><div><h2>เติมจำนวนของรางวัล</h2><p>ของมาส่งเพิ่ม หรือนับของจริงแล้วไม่ตรง</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>เปิดหน้าวงล้อ <b>เว็บร้าน/#desk</b> แล้วใส่ <b>PIN ผู้จัดการ</b> <small>หรือหลังร้าน → เมนู <b>วงล้อ 12.12</b></small></li>
+        <li>เช็กแถบ <b>สาขา</b> ด้านบนว่าเป็นสาขาที่จะเติม <small>ของรางวัลแยกนับตามสาขา</small></li>
+        <li>กดแท็บ <kbd>ของรางวัล</kbd></li>
+        <li>นับของจริงบนชั้น แล้วพิมพ์ <b>ตัวเลขคงเหลือทั้งหมด</b> ในช่องด้านขวา <small>เช่น เหลือ 3 ได้มาเพิ่ม 22 → พิมพ์ <b>25</b> (ไม่ใช่ 22)</small></li>
+        <li>เลื่อนลงกด <kbd>บันทึกจำนวน</kbd> → ขึ้น “บันทึก 1 รายการแล้ว”</li>
+      </ol>
+      <div class="ok">แก้หลายช่องพร้อมกันแล้วกดบันทึกครั้งเดียวได้ ทุกเครื่องเห็นตัวเลขใหม่ทันที</div>
+      <div class="warn"><b>ตั้งเป็น 0</b> = วงล้อจะไม่ให้ของชิ้นนี้อีก (ระบบข้ามไปของอื่นในกลุ่มเดียวกัน)</div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><img src="img/guide/r-a1-tab.webp" alt="แท็บของรางวัล แสดงรายการของพร้อมช่องจำนวน" loading="lazy" width="780" height="1250"><figcaption>① แท็บ “ของรางวัล”</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-a2-edit.webp" alt="แก้จำนวนถาด Garfield เป็น 25" loading="lazy" width="780" height="1200"><figcaption>② พิมพ์คงเหลือ 25</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-a3-save.webp" alt="ปุ่มบันทึกจำนวนสีเหลืองใต้รายการ" loading="lazy" width="780" height="1200"><figcaption>③ กด “บันทึกจำนวน”</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="a2">
+  <div class="step__h"><span class="n">A2</span><div><h2>เพิ่มของรางวัลใหม่</h2><p>ได้ของแจกชิ้นใหม่มาที่ยังไม่มีในรายการ</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>แท็บ <kbd>ของรางวัล</kbd> เลื่อนล่างสุด กด <b>▸ เพิ่มของรางวัลให้สาขา…</b></li>
+        <li><b>ชื่อ</b> สั้นๆ ที่ลูกค้าเข้าใจ <small>เช่น ตุ๊กตาแมวเหมียว</small></li>
+        <li><b>ไอคอน</b> ใส่อีโมจิ 1 ตัว <small>เช่น 🐱 🎁 🧸 (แสดงบนจอตอนได้รางวัล)</small></li>
+        <li><b>กลุ่ม</b> เลือกให้ตรงช่องบนวงล้อ <small><b>ของพิเศษ</b> = ของชิ้นเล็ก · <b>รางวัลใหญ่</b> = ของชิ้นใหญ่ ลูกค้าเลือกได้ 1 ชิ้นจากกลุ่มที่ออก</small></li>
+        <li><b>จำนวน</b> ที่มีจริง แล้วกด <kbd>เพิ่มรายการ</kbd> → ขึ้น “เพิ่มแล้ว”</li>
+      </ol>
+      <div class="ok">ของใหม่ไปต่อท้ายกลุ่มนั้นทันที ลูกค้าคนถัดไปเลือกได้เลย</div>
+      <div class="warn"><b>เช็กชื่อก่อนกด</b> ถ้าพิมพ์ผิด ให้ <b>ซ่อน</b> แล้วเพิ่มใหม่ (แก้ชื่อทีหลังไม่ได้)</div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><img src="img/guide/r-a5-add.webp" alt="ฟอร์มเพิ่มของรางวัล ชื่อ ไอคอน กลุ่ม จำนวน" loading="lazy" width="780" height="1200"><figcaption>① กรอกชื่อ ไอคอน กลุ่ม จำนวน</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-a6-added.webp" alt="ตุ๊กตาแมวเหมียวขึ้นในรายการ จำนวน 10 พร้อมข้อความเพิ่มแล้ว" loading="lazy" width="780" height="1200"><figcaption>② ขึ้นในรายการ “เพิ่มแล้ว”</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="a3">
+  <div class="step__h"><span class="n">A3</span><div><h2>ซ่อนของที่เลิกแจก</h2><p>ของหมดถาวร หรือเพิ่มชื่อผิด</p></div></div>
+  <div class="card">
+    <ol class="do">
+      <li>แท็บ <kbd>ของรางวัล</kbd> หาชื่อของนั้น กดปุ่ม <kbd>ซ่อน</kbd> ใต้ชื่อ</li>
+      <li>ของจะหายจากรายการและจากตัวเลือกของลูกค้าทันที <small>ประวัติแจกของเดิมยังอยู่ครบ</small></li>
+    </ol>
+    <div class="warn"><b>ห้ามซ่อนทุกชิ้นในกลุ่ม</b> ต้องเหลือของที่จำนวนมากกว่า 0 อย่างน้อย 1 ชิ้นต่อกลุ่ม ไม่งั้นลูกค้าที่หมุนได้กลุ่มนั้นจะไม่มีของให้เลือก</div>
+  </div>
+</section>
+
+<!-- ================= B ================= -->
+<section class="part" id="b"><h2>B · รับสินค้าเข้าสต๊อก</h2><p>ของจากซัพพลายเออร์มาส่งที่ร้าน</p><span class="who">พนักงานหลังร้าน · ล็อกอินหลังร้าน</span></section>
+
+<section class="step" id="b1">
+  <div class="step__h"><span class="n">B</span><div><h2>บันทึกของเข้าสต๊อก</h2><p>ทำทันทีที่ตรวจรับของเสร็จ</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>หลังร้าน → แถบล่าง <kbd>สต็อก</kbd> → กด <kbd>รับของเข้า</kbd></li>
+        <li><b>1. สินค้า</b> พิมพ์ชื่อหรือแบรนด์ แล้วแตะสินค้าที่ถูก</li>
+        <li><b>ขนาด</b> เลือกให้ตรงถุงที่รับ <small>เช่น 1.5 กก. / 3 กก. — ขนาดต่างกันนับแยกกัน</small></li>
+        <li><b>2. จำนวน</b> กด −/+ หรือปุ่มลัด 12 · 24 · 48 · 96 ชิ้น</li>
+        <li><b>3. วันหมดอายุ</b> ดูที่ถุง แตะเลือกวันที่ หรือกด +6 / +12 / +18 / +24 เดือน</li>
+        <li><b>4. หมายเหตุ</b> ใส่เลขใบส่งของ เช่น <b>INV-2612-044</b> (ไม่บังคับ)</li>
+        <li>กด <kbd>บันทึกรับเข้า</kbd> → ขึ้น “รับเข้า … ล็อต …”</li>
+      </ol>
+      <div class="ok">ระบบสร้างเลขล็อตให้เอง และเรียงล็อตที่ใกล้หมดอายุก่อน (ขายก่อน) ดูได้ที่แท็บ <b>วันหมดอายุ</b></div>
+      <div class="warn"><b>ของมาหลายวันหมดอายุ</b> = บันทึกแยกทีละวันหมดอายุ ห้ามรวมเป็นรายการเดียว</div>
+      <div class="warn"><b>นับผิดเล็กน้อย</b> (เช่น ถุงขาด) ไม่ต้องรับของเข้า ใช้ปุ่ม − / + ใต้สินค้าในหน้าสต็อกปรับยอดได้เลย</div>
+    </div>
+    <div class="shots three">
+      <figure class="shot"><img src="img/guide/r-b1-stock.webp" alt="หน้าสต็อกสินค้า ปุ่มรับของเข้า" loading="lazy" width="780" height="1250"><figcaption>① รับของเข้า</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-b2-pick.webp" alt="ค้นหาแซลมอน เลือกสินค้า" loading="lazy" width="780" height="1050"><figcaption>② ค้นหา เลือกสินค้า</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-b3-form.webp" alt="เลือกขนาด 1.5 กก. จำนวน 24 วันหมดอายุ" loading="lazy" width="780" height="1200"><figcaption>③ ขนาด จำนวน วันหมดอายุ</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-b4-form2.webp" alt="ใส่เลขใบส่งของ แล้วกดบันทึกรับเข้า" loading="lazy" width="780" height="1200"><figcaption>④ เลขใบส่งของ → บันทึก</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-b5-done.webp" alt="ข้อความรับเข้าสำเร็จพร้อมเลขล็อต" loading="lazy" width="780" height="1288"><figcaption>⑤ รับเข้าแล้ว ได้เลขล็อต</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= C ================= -->
+<section class="part" id="c"><h2>C · เพิ่มสินค้าใหม่ + แพ็กเกจ 3D</h2><p>สินค้าที่ยังไม่เคยมีในร้าน</p><span class="who">ผู้จัดการ · ล็อกอินหลังร้าน + PIN ผู้จัดการ (ตอนบันทึกรูป)</span></section>
+
+<section class="step" id="c1">
+  <div class="step__h"><span class="n">C</span><div><h2>สร้างสินค้าใหม่</h2><p>ใช้เวลาประมาณ 3 นาทีต่อสินค้า</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <h3 style="font-size:19px;margin:0 0 8px">ข้อมูลหลัก</h3>
+      <ol class="do">
+        <li>หลังร้าน → <kbd>สินค้า</kbd> → <kbd>+ เพิ่มสินค้า</kbd></li>
+        <li><b>ชื่อสินค้า (ไทย)</b> และ <b>ชื่อบนซอง (อังกฤษ)</b> <small>ชื่ออังกฤษจะพิมพ์ลงบนแพ็กเกจ 3D ใส่ &amp; เพื่อแบ่งเป็น 2 บรรทัด</small></li>
+        <li>เลือก <b>แบรนด์</b> · <b>สำหรับ</b> น้องหมา/น้องแมว · <b>ประเภท</b></li>
+        <li><b>ขนาดและราคา</b> ใส่ขนาด ราคา และ <b>สต๊อกเริ่มต้น</b> <small>มีหลายขนาดกด <b>+ เพิ่มขนาด</b></small></li>
+      </ol>
+      <h3 style="font-size:19px;margin:16px 0 8px">แพ็กเกจ 3D</h3>
+      <ol class="do" start="5">
+        <li><b>ทรงแพ็กเกจ</b> เลือกให้ตรงของจริง <small>ถุงอาหารเม็ด · ถุงทรายแมว · กระป๋อง · แมวเลีย (ซอง) · ทิชชู่ · หรือ “ซองวาดเดิม” ถ้าไม่ใช้ 3D</small></li>
+        <li>กด <kbd>เปลี่ยนรูป</kbd> ถ่าย/เลือก <b>รูปหน้าแพ็กเกจ</b> <small>ถ่ายตรงๆ พื้นเรียบ ระบบย่อรูปให้เอง (ไม่เกิน 640px)</small></li>
+        <li>กด <kbd>ใช้สีจากรูป</kbd> ให้สีซองเข้ากับรูป</li>
+        <li><b>น้ำหนัก (กรัม)</b> กรอกให้อัตโนมัติจากขนาดแรก <small>ซองใหญ่-เล็กปรับตามน้ำหนัก · แมวเลียใส่จำนวนซอง · ทิชชู่ใส่ขนาด/จำนวนแผ่น</small></li>
+        <li>ดูภาพ <b>ตัวอย่าง 3D</b> ด้านบน ถ้าโอเคกด <kbd>เพิ่มสินค้า</kbd></li>
+        <li>ถ้าขึ้น “ยืนยัน PIN ผู้จัดการ” ใส่ PIN แล้วกด <kbd>ยืนยันแล้วบันทึก</kbd> <small>รูปจะขึ้นระบบกลาง ทุกเครื่องเห็นแพ็กเกจเดียวกัน</small></li>
+      </ol>
+      <div class="ok">แก้รูปทีหลังได้: เปิดสินค้า → แพ็กเกจ 3D → เปลี่ยนรูป → บันทึก (ต้องใช้ PIN ผู้จัดการเช่นกัน)</div>
+      <div class="warn"><b>รูปต้องไม่ใช่รูปคน</b> ใช้แค่หน้าแพ็กเกจสินค้า และไม่เกิน 600 KB (ระบบย่อให้แล้วโดยปกติ)</div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><img src="img/guide/r-c1-products.webp" alt="หน้าสินค้า ปุ่มเพิ่มสินค้า" loading="lazy" width="780" height="1250"><figcaption>① + เพิ่มสินค้า</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-c2-new.webp" alt="ฟอร์มสินค้าใหม่ ชื่อไทย ชื่ออังกฤษ แบรนด์ ขนาด ราคา สต๊อก" loading="lazy" width="780" height="1388"><figcaption>② ชื่อ แบรนด์ ขนาด ราคา</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-c3-pack.webp" alt="เลือกทรงถุงทรายแมว อัปโหลดรูป ใช้สีจากรูป น้ำหนัก 6000 กรัม" loading="lazy" width="780" height="1250"><figcaption>③ ทรง + รูป + น้ำหนัก</figcaption></figure>
+      <figure class="shot"><img src="img/guide/r-c4-preview.webp" alt="ตัวอย่างแพ็กเกจ 3D ถุงทรายแมวพร้อมรูปหน้าซอง" loading="lazy" width="780" height="1250"><figcaption>④ ตัวอย่าง 3D → เพิ่มสินค้า</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="step faq" id="faq">
+  <div class="step__h"><span class="n">?</span><div><h2>ปัญหาที่เจอบ่อย</h2></div></div>
+  <details open><summary>ไม่มีช่องให้แก้จำนวนของรางวัล ขึ้นว่า “แก้จำนวนของได้ด้วย PIN ผู้จัดการ”</summary><div class="a"><p>เข้าด้วย PIN พนักงานอยู่ กด <b>ล็อก</b> แล้วเข้าใหม่ด้วย PIN ผู้จัดการ</p></div></details>
+  <details open><summary>เติมของรางวัลแล้ว แต่อีกเครื่องยังเห็นเลขเดิม</summary><div class="a"><p>รอ 5–10 วินาที หรือดึงจอลงเพื่อรีเฟรช ถ้ายังไม่เปลี่ยนให้เช็กว่าเลือก <b>สาขาเดียวกัน</b> และขึ้นจุดเขียว <b>ออนไลน์</b></p></div></details>
+  <details open><summary>รับของเข้าแล้ว แต่อีกเครื่องไม่เห็นสต๊อก</summary><div class="a"><p>ตอนนี้สต๊อกสินค้าหน้าร้านเก็บในเครื่องที่บันทึกเท่านั้น ให้ใช้ <b>เครื่องหลักของสาขาเครื่องเดียว</b> ในการรับของเข้าและดูสต๊อก</p></div></details>
+  <details open><summary>บันทึกรูปแพ็กเกจแล้วขึ้น “ต้องใช้ PIN ผู้จัดการ” / “อัปโหลดรูปไม่ได้”</summary><div class="a"><p>รูปแพ็กเกจต้องใช้ PIN ผู้จัดการเท่านั้น ถ้า PIN ถูกแล้วยังไม่ได้ ให้เช็กเน็ต แล้วกดบันทึกอีกครั้ง (ข้อมูลอื่นที่กรอกไว้ไม่หาย)</p></div></details>
+  <details open><summary>รูป 3D ดูแปลก / ยืด</summary><div class="a"><p>ถ่ายรูปหน้าซองใหม่ให้ตรง ไม่เอียง ครอปให้เหลือแค่ตัวซอง หรือเปลี่ยนทรงแพ็กเกจให้ตรงของจริง</p></div></details>
+</section>
+
+<footer>ALLABOUTPET · คู่มือเติมสต๊อก &amp; เพิ่มรายการใหม่ · อ่านคู่มือวงล้อได้ที่ <a href="guide.html">guide.html</a></footer>
+</main>
+</body>
+</html>
