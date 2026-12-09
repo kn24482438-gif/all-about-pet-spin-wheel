@@ -15,6 +15,7 @@ import { mountDeskPage } from './deskPage.js';
 import { shopDoors, basket, basketTarget } from './door.js';
 import { sfx, setSound, soundOn } from './sfx.js';
 import { mountSpinPage } from './spinPage.js';
+import { lite, setLite } from './perf.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
@@ -41,7 +42,7 @@ export function setFlav(c) { document.documentElement.style.setProperty('--flav'
 
 /* ---------- smooth scroll ---------- */
 export let lenis = null;
-if (!RM && !TOUCH && window.Lenis) { lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true }); lenis.stop(); }
+if (!RM && !TOUCH && !lite() && window.Lenis) { lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true }); lenis.stop(); }
 export const scrollY_ = () => lenis ? lenis.scroll : scrollY;
 export function scrollTo(y, opt = {}) { if (lenis) lenis.scrollTo(y, { duration: 1.4, ...opt }); else scrollTo_(y, opt.immediate); }
 function scrollTo_(y, imm) { window.scrollTo({ top: y, behavior: imm || RM ? 'instant' : 'smooth' }); }
@@ -260,6 +261,11 @@ addEventListener('aap-auth', () => { const u = !!me(); if (u !== wasIn) sfx(u ? 
   b.onclick = () => { FAST = !FAST; try { localStorage.setItem('aap-fast', FAST ? '1' : '0'); } catch {} paint(); document.documentElement.classList.toggle('fast', FAST);
     toast(FAST ? 'โหมดรีบเปิดแล้ว: ข้ามฉากทั้งหมด เปลี่ยนหน้าทันที' : 'ปิดโหมดรีบแล้ว: กลับมาดูฉากเต็ม'); };
   document.documentElement.classList.toggle('fast', FAST); }
+/* smooth mode switch (js/perf.js): on by itself for weaker machines, the person can override it */
+{ const b = $('#liteBtn'), paint = () => { b.classList.toggle('on', lite()); b.setAttribute('aria-checked', lite()); }; paint();
+  addEventListener('aap-lite', () => { paint(); if (lite()) { lenis?.destroy(); lenis = null; } });
+  b.onclick = () => { setLite(!lite()); paint(); if (!lite() && !lenis && !RM && !TOUCH && window.Lenis) toast('ปิดโหมดลื่นแล้ว: รีเฟรชหน้าเพื่อให้เอฟเฟกต์เต็มกลับมาครบ');
+    else toast(lite() ? 'โหมดลื่นเปิดแล้ว: ลดเอฟเฟกต์หนัก เครื่องไม่กระตุก' : 'ปิดโหมดลื่นแล้ว: เอฟเฟกต์เต็ม'); }; }
 /* sound on/off */
 { const b = $('#sndBtn'); b.classList.toggle('off', !soundOn()); b.setAttribute('aria-pressed', soundOn()); b.setAttribute('aria-label', soundOn() ? 'ปิดเสียงเว็บ' : 'เปิดเสียงเว็บ'); b.onclick = () => setSound(!soundOn()); }
 

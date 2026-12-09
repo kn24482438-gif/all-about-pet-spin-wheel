@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from './vendor/RoomEnvironment.js';
 import { byId, bitURL, BITS, brandOf, ALL } from './data.js';
 import { buildPack, gramsOf } from './packKit.js';
+import { lite, dpr } from './perf.js';
 
 export const PHONE = () => innerWidth < 820;
 let renderer, scene, camera, vw = innerWidth, vh = innerHeight;
@@ -9,8 +10,9 @@ const canvas = document.getElementById('gl');
 const imgs = {};
 
 export async function initGL() {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, PHONE() ? 1.75 : 2));
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite(), alpha: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(dpr(PHONE() ? 1.75 : 2));
+  addEventListener('aap-lite', () => renderer.setPixelRatio(dpr(PHONE() ? 1.75 : 2))); // smooth mode: draw at 1x pixels
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(renderer);

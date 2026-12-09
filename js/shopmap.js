@@ -6,6 +6,7 @@
 import { KIND, PRODUCTS } from './data.js';
 import { RM, fast, lenis, onSkip } from './main.js';
 import { sfx, hush } from './sfx.js';
+import { lite, watchFrames } from './perf.js';
 
 export const BUDGETS = [200, 500, 1000, 2000, 0]; // 0 = no limit
 /* only budget steps that actually narrow the catalogue (below the dearest starting price), then no limit */
@@ -147,8 +148,32 @@ export function shopMap({ get, act, countWith }) {
      Folded: top row folded down, then the columns zig-zagged onto the bottom-right panel, so the outside shows a cover.
      Opening: the packet comes up from the corner, opens left once, left again, then the top half lifts up. Closing runs it backwards. */
   let mf = null, unskip = null;
+  /* smooth mode: the same story with two layers only. The cover comes up from the corner and flips open,
+     the real sheet widens panel by panel and then drops open; nothing is copied, so weak machines keep 60fps */
+  function foldLite(opening, after, onStart) {
+    const r = sheet.getBoundingClientRect(), W = r.width, H = r.height;
+    const cv = document.createElement('div'); cv.className = 'mfl'; cv.setAttribute('aria-hidden', 'true'); cv.innerHTML = OUTSIDE()[0];
+    cv.style.cssText = `left:${r.right - W / 3}px;top:${r.bottom - H / 2}px;width:${W / 3}px;height:${H / 2}px`;
+    el.append(cv); mf = cv; const me = cv;
+    let seen = false; try { seen = !!sessionStorage.getItem('aap-map'); if (opening) sessionStorage.setItem('aap-map', '1'); } catch {}
+    const T = (opening ? 1000 : 700) * (seen ? .6 : 1), o = { duration: T, direction: opening ? 'normal' : 'reverse', fill: 'both' }, E = 'cubic-bezier(.45,.05,.3,1)';
+    const fl = $('.smap__fold');
+    const anims = [
+      cv.animate([{ transform: `translate(${W / 4}px,${H * .5}px) rotate(-16deg)`, opacity: 0 }, { opacity: 1, offset: .06 }, { transform: 'none', offset: .26, easing: E },
+        { transform: 'none', offset: .3, easing: 'ease-in' }, { transform: 'perspective(900px) rotateY(-90deg)', opacity: 1, offset: .42 }, { transform: 'perspective(900px) rotateY(-90deg)', opacity: 0 }], o),
+      sheet.animate([{ transform: 'scale(.3334,.5)', opacity: 0 }, { transform: 'scale(.3334,.5)', opacity: 0, offset: .3 }, { transform: 'scale(.3334,.5)', opacity: 1, offset: .32, easing: E },
+        { transform: 'scale(.6667,.5)', offset: .52, easing: E }, { transform: 'scale(1,.5)', offset: .72, easing: E }, { transform: 'none' }], o),
+      fl.animate([{ opacity: 1 }, { opacity: 1, offset: .72 }, { opacity: .14 }], o),
+    ];
+    const at = k => (opening ? k : 1 - k) * T / 1000;
+    sfx(opening ? 'mapOpen' : 'mapFold'); [[.5, 0], [.7, 1], [.95, 2]].forEach(([k, i]) => sfx('mapFlap', { t: at(k), i }));
+    let fin = false;
+    const end = () => { if (fin || mf !== me) return; fin = true; unskip?.(); unskip = null; anims.forEach(a => a.cancel()); cv.remove(); mf = null; after?.(); };
+    onStart?.(); anims[1].onfinish = end; unskip = onSkip(() => { hush(); end(); });
+  }
   function fold(opening, after, onStart) {
     mf?.remove(); unskip?.();
+    if (lite()) return foldLite(opening, after, onStart);
     const r = sheet.getBoundingClientRect(), W = r.width, H = r.height;
     const copy = sheet.cloneNode(true); copy.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); copy.removeAttribute('role');
     copy.style.cssText = `position:absolute;left:0;top:0;right:auto;bottom:auto;width:${W}px;height:${H}px;max-height:none;overflow:hidden;box-shadow:none;transform:none`;
@@ -160,11 +185,13 @@ export function shopMap({ get, act, countWith }) {
     mf.innerHTML = col(2, col(1, col(0, '')));
     mf.style.opacity = '0'; el.append(mf); const me = mf;
     let fin = false, anims = [];
-    const end = () => { if (fin || mf !== me) return; fin = true; $('.smap__bg').style.opacity = ''; unskip?.(); unskip = null; anims.forEach(a => a.cancel()); mf.remove(); mf = null; sheet.style.visibility = ''; after?.(); };
+    const end = () => { if (fin || mf !== me) return; fin = true; stopWatch?.(); $('.smap__bg').style.opacity = ''; unskip?.(); unskip = null; anims.forEach(a => a.cancel()); mf.remove(); mf = null; sheet.style.visibility = ''; after?.(); };
     unskip = onSkip(() => { hush(); end(); });
     // give the browser two frames to lay out and paint the six panels before anything moves (no hitch on the first frame)
     requestAnimationFrame(() => requestAnimationFrame(() => { if (fin || mf !== me) return; mf.style.opacity = ''; sheet.style.visibility = 'hidden'; onStart?.(); start(); }));
+    let stopWatch = null;
     function start() {
+      stopWatch = watchFrames(); // if this machine drops frames here, the next unfold uses the light version
     // the first unfold of the visit plays slowly; after that the same folds, quicker
     let seen = false; try { seen = !!sessionStorage.getItem('aap-map'); if (opening) sessionStorage.setItem('aap-map', '1'); } catch {}
     const T = (opening ? 1650 : 1100) * (seen ? .55 : 1), q = (a, k) => a.animate(k, { duration: T, direction: opening ? 'normal' : 'reverse', fill: 'both' });

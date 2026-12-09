@@ -2576,3 +2576,9 @@ body.spd-big .spq{z-index:700}
 .buds__in input:focus{outline:none;background:color-mix(in oklab,var(--flav) 25%,#fff)}
 .buds__in input{-moz-appearance:textfield;appearance:textfield}
 .buds__in input::-webkit-inner-spin-button,.buds__in input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+/* smooth mode (html.lite, js/perf.js): cheap look-alikes for the heavy bits */
+.mfl{position:fixed;z-index:4;transform-origin:0 50%;will-change:transform,opacity;border:2px solid #000;pointer-events:auto}
+.mfl .mf__cover{border:0}
+.lite .ccard::after,.lite .plan__you::before,.lite .smap .ais__pin{animation:none}
+.lite .smap__sheet{box-shadow:6px 6px 0 #000}
+.lite .smap__bg{background:rgba(24,16,4,.5)}

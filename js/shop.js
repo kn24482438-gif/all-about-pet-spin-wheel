@@ -2,6 +2,7 @@ import { PRODUCTS, PET, KIND, BRANDS, brandOf, baht } from './data.js';
 import { thumb } from './gl.js';
 import { addToCart, esc, RM } from './main.js';
 import { shopMap, budLabel } from './shopmap.js';
+import { lite } from './perf.js';
 
 export const card = p => { const b = brandOf(p); return `<a class="pc" href="#p-${p.id}" style="--c:${p.color}">
   <div class="img">${p.kind !== 'dry' ? `<span class="badge">${KIND[p.kind]}</span>` : ''}<img src="${thumb(p.id)}" alt="ถุง ${esc(p.th)} ด้านหน้า" loading="lazy"><img src="${thumb(p.id, true)}" alt="" loading="lazy"></div>
@@ -110,6 +111,6 @@ export function mountShop(app, f0, b0) {
 
   // kinetic heading: letters stretch with scroll speed
   let ly = scrollY, v = 0;
-  return { v: 'shop', setFilter, destroy: () => map.destroy(), frame() { if (RM) return; const y = scrollY; v += ((y - ly) - v) * .15; ly = y; const k = Math.min(.5, Math.abs(v) / 60);
+  return { v: 'shop', setFilter, destroy: () => map.destroy(), frame() { if (RM || lite()) return; const y = scrollY; v += ((y - ly) - v) * .15; ly = y; const k = Math.min(.5, Math.abs(v) / 60);
       app.querySelectorAll('.shead i').forEach((l, i) => l.style.transform = `scaleY(${1 + k * (0.5 + 0.5 * Math.sin(i * 1.3 + performance.now() / 300))}) skewX(${-v * .25}deg)`); } };
 }

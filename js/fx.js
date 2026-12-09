@@ -1,11 +1,12 @@
 // Pearl-Tea-style effects, adapted: foam dissolve, gooey pour, treat-pile physics, stickers
 import { bitImg } from './gl.js';
 import { sfx } from './sfx.js';
+import { dpr as DPR } from './perf.js';
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, lerp = (a, b, t) => a + (b - a) * t;
 
 /* ---------- foam dissolve: colour sheet breaks into growing bubbles ---------- */
 export function foam(canvas, color, dur, done) {
-  const c = canvas.getContext('2d'), dpr = Math.min(devicePixelRatio, 1.5);
+  const c = canvas.getContext('2d'), dpr = DPR(1.5);
   const W = innerWidth, H = innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; c.scale(dpr, dpr);
   const n = W < 600 ? 5 : 7, cell = W / n, rows = Math.ceil(H / cell) + 1, cells = [];
   for (let y = -1; y <= rows; y++) for (let x = -1; x <= n; x++) { const h1 = fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5), h2 = fract(Math.sin(x * 269.5 + y * 183.3) * 43758.5); cells.push({ x, y, h1, h2 }); }
@@ -35,7 +36,7 @@ export class Pour {
     const N = innerWidth < 600 ? 28 : 44; this.K = Array.from({ length: N }, (_, i) => ({ dead: true, d: i / N }));
     this.strip = null;
   }
-  resize() { this.W = innerWidth; this.H = innerHeight; const dpr = Math.min(devicePixelRatio, 2); this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0); this.u = Math.min(this.W / 1440, this.H / 900) * (this.W < 820 ? 1.6 : 1); }
+  resize() { this.W = innerWidth; this.H = innerHeight; const dpr = DPR(2); this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0); this.u = Math.min(this.W / 1440, this.H / 900) * (this.W < 820 ? 1.6 : 1); }
   start() { const now = performance.now(); this.on = true; this.K.forEach(k => { k.dead = true; k.born = now + 60 + k.d * 700; }); }
   rip(x, y, w, color, rz) { this.strip = { x, y, w, h: w * .13, color, vx: 4, vy: -9, a: rz * Math.PI / 180, va: .09, life: 1 }; }
   spawn(o, p) { const sp = (1.6 + Math.random() * 2.4) * this.u * 2.2, ang = o.ang + (Math.random() - .5) * .5;
@@ -63,7 +64,7 @@ export const hexRGB = (h, dark = 0) => [1, 3, 5].map(i => Math.round(parseInt(h.
 /* ---------- treat pile: rain from cursor, circle physics, grows on the floor ---------- */
 export class Pile {
   constructor(canvas, kinds) { this.cv = canvas; this.c = canvas.getContext('2d'); this.kinds = kinds; this.B = []; this.max = innerWidth < 600 ? 36 : 100; this.resize(); }
-  resize() { const r = this.cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2); this.W = r.width; this.H = r.height; this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  resize() { const r = this.cv.getBoundingClientRect(), dpr = DPR(2); this.W = r.width; this.H = r.height; this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.U = this.H / 4.56; this.size = Math.min(this.H * .1, this.W * .19) * (this.W < 600 ? .85 : 1); }
   add(x, y) {
     sfx('kibble', { t: .25 });
@@ -128,7 +129,7 @@ export class Bowl {
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas); this.size();
   }
   size() {
-    const r = this.cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2); if (!r.width) return;
+    const r = this.cv.getBoundingClientRect(), dpr = DPR(2); if (!r.width) return;
     this.W = r.width; this.H = r.height; this.cv.width = r.width * dpr; this.cv.height = r.height * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.geo(); this.pieces.forEach((p, i) => { const s = this.slots[i]; if (s) { p.tx = s.x; p.ty = s.y; if (p.done) { p.x = s.x; p.y = s.y; } } }); this.draw();
   }
