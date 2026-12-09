@@ -5,7 +5,7 @@
    NEVER put the secret key (sb_secret_…) or the service_role key here: this file is sent to every visitor. */
 export const SUPABASE = {
   url: 'https://axyvtwvoyhalgrjgasvp.supabase.co',
-  key: '',
+  key: 'sb_publishable_0FT1qMMcjS-iaMZG_JKUSA_V5cZCDZp',
 };
 
 /* LINE OA point cards for browser-only mode. With Supabase on, the links come from the spin_point_qr table instead,
