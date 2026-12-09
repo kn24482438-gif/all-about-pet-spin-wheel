@@ -1,0 +1,221 @@
+// Pearl-Tea-style effects, adapted: foam dissolve, gooey pour, treat-pile physics, stickers
+import { bitImg } from './gl.js';
+import { sfx } from './sfx.js';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches, lerp = (a, b, t) => a + (b - a) * t;
+
+/* ---------- foam dissolve: colour sheet breaks into growing bubbles ---------- */
+export function foam(canvas, color, dur, done) {
+  const c = canvas.getContext('2d'), dpr = Math.min(devicePixelRatio, 1.5);
+  const W = innerWidth, H = innerHeight; canvas.width = W * dpr; canvas.height = H * dpr; c.scale(dpr, dpr);
+  const n = W < 600 ? 5 : 7, cell = W / n, rows = Math.ceil(H / cell) + 1, cells = [];
+  for (let y = -1; y <= rows; y++) for (let x = -1; x <= n; x++) { const h1 = fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5), h2 = fract(Math.sin(x * 269.5 + y * 183.3) * 43758.5); cells.push({ x, y, h1, h2 }); }
+  const t0 = performance.now();
+  (function step(now) {
+    const t = Math.min(1, (now - t0) / dur), tt = now / 1000;
+    c.globalCompositeOperation = 'source-over'; c.clearRect(0, 0, W, H); c.fillStyle = color; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'destination-out'; c.beginPath();
+    for (const k of cells) {
+      const r = clampR((t - .42 * k.h1) / .5) * (2.4 + .4 * k.h2) * .62 * cell;
+      if (r <= 0) continue;
+      const cx = (k.x + .5 + .42 * Math.sin(6.28 * k.h1 + 1.5 * tt)) * cell, cy = (k.y + .5 + .42 * Math.sin(6.28 * k.h2 + 1.5 * tt)) * cell;
+      c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, 7);
+    }
+    c.fill();
+    if (t < 1) requestAnimationFrame(step); else done();
+  })(t0);
+}
+const fract = v => v - Math.floor(v), clampR = v => Math.max(0, Math.min(1, v));
+
+/* ---------- gooey pour: soft dots thresholded at low res + kibble pellets ---------- */
+export class Pour {
+  constructor(canvas) {
+    this.cv = canvas; this.c = canvas.getContext('2d');
+    this.on = false; this.rgb = [0, 0, 0]; this.bits = ['kibble']; this.resize();
+    // solid pieces only (no liquid)
+    const N = innerWidth < 600 ? 28 : 44; this.K = Array.from({ length: N }, (_, i) => ({ dead: true, d: i / N }));
+    this.strip = null;
+  }
+  resize() { this.W = innerWidth; this.H = innerHeight; const dpr = Math.min(devicePixelRatio, 2); this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0); this.u = Math.min(this.W / 1440, this.H / 900) * (this.W < 820 ? 1.6 : 1); }
+  start() { const now = performance.now(); this.on = true; this.K.forEach(k => { k.dead = true; k.born = now + 60 + k.d * 700; }); }
+  rip(x, y, w, color, rz) { this.strip = { x, y, w, h: w * .13, color, vx: 4, vy: -9, a: rz * Math.PI / 180, va: .09, life: 1 }; }
+  spawn(o, p) { const sp = (1.6 + Math.random() * 2.4) * this.u * 2.2, ang = o.ang + (Math.random() - .5) * .5;
+    Object.assign(p, { dead: false, x: o.x + (Math.random() - .5) * 10 * this.u, y: o.y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, r: (10 + Math.random() * 12) * this.u }); }
+  frame(o, dt, now) {
+    const k = Math.min(3, dt / 16.67), g = .32 * this.u * 2 * k, { c, W, H } = this;
+    c.clearRect(0, 0, W, H);
+    for (const q of this.K) {
+      if (q.dead) { if (this.on && o && now >= q.born) { this.spawn(o, q); q.r *= 1.2; q.a = (Math.random() - .5) * .8; q.va = (Math.random() - .5) * .03; q.img = bitImg(this.bits[Math.floor(Math.random() * this.bits.length)]); } else continue; }
+      q.vy += g; q.x += q.vx * k; q.y += q.vy * k; q.a += q.va * k;
+      if (q.y > H + 60) { q.dead = true; q.born = now + Math.random() * 400; continue; }
+      if (q.img) { c.save(); c.translate(q.x, q.y); c.rotate(q.a); c.drawImage(q.img, -q.r, -q.r, q.r * 2, q.r * 2); c.restore(); }
+    }
+    const st = this.strip;
+    if (st && st.life > 0) {
+      st.vy += g * .8; st.x += st.vx * k; st.y += st.vy * k; st.a += st.va * k; st.life -= .012 * k;
+      c.save(); c.globalAlpha = Math.max(0, st.life); c.translate(st.x, st.y); c.rotate(st.a); c.fillStyle = st.color; c.strokeStyle = '#000'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-st.w / 2, -st.h / 2); c.lineTo(st.w / 2, -st.h / 2);
+      for (let x = st.w / 2; x > -st.w / 2; x -= st.w / 14) c.lineTo(x - st.w / 28, st.h / 2 + (Math.round(x) % 2 ? 6 : -2)); c.closePath(); c.fill(); c.stroke(); c.restore();
+    }
+  }
+}
+export const hexRGB = (h, dark = 0) => [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - dark)));
+
+/* ---------- treat pile: rain from cursor, circle physics, grows on the floor ---------- */
+export class Pile {
+  constructor(canvas, kinds) { this.cv = canvas; this.c = canvas.getContext('2d'); this.kinds = kinds; this.B = []; this.max = innerWidth < 600 ? 36 : 100; this.resize(); }
+  resize() { const r = this.cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2); this.W = r.width; this.H = r.height; this.cv.width = this.W * dpr; this.cv.height = this.H * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.U = this.H / 4.56; this.size = Math.min(this.H * .1, this.W * .19) * (this.W < 600 ? .85 : 1); }
+  add(x, y) {
+    sfx('kibble', { t: .25 });
+    const k = this.kinds[this.B.length % this.kinds.length], b = this.B.length >= this.max ? this.B.shift() : {};
+    Object.assign(b, { x: x + (Math.random() - .5) * 12, y, vx: (Math.random() - .5) * 40, vy: 0, a: (Math.random() - .5) * .5, va: 0, img: bitImg(k), born: performance.now(), r: this.size * .36 });
+    this.B.push(b);
+  }
+  frame(dt, now) {
+    const d = Math.min(.05, dt / 1000), { B, W, H, U, c } = this;
+    for (const b of B) {
+      b.vy = Math.min(2.2 * U, b.vy + 5 * U * d); b.x += b.vx * d; b.y += b.vy * d; 
+      if (b.y > H - b.r) { b.y = H - b.r; b.vy *= -.05; b.vx *= .9; }
+      if (b.x < b.r) { b.x = b.r; b.vx *= -.4; } if (b.x > W - b.r) { b.x = W - b.r; b.vx *= -.4; }
+    }
+    for (let pass = 0; pass < 3; pass++) for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) {
+      const a = B[i], e = B[j], dx = e.x - a.x, dy = e.y - a.y, m = a.r + e.r; if (Math.abs(dx) > m || Math.abs(dy) > m) continue;
+      const dd = Math.hypot(dx, dy) || .01; if (dd >= m) continue;
+      const o = (m - dd) / 2, nx = dx / dd, ny = dy / dd; a.x -= nx * o; a.y -= ny * o; e.x += nx * o; e.y += ny * o;
+      const rv = (e.vx - a.vx) * nx + (e.vy - a.vy) * ny; if (rv < 0) { const q = rv * .5; a.vx += nx * q; a.vy += ny * q; e.vx -= nx * q; e.vy -= ny * q; }
+    }
+    c.clearRect(0, 0, W, H);
+    for (const b of B) { const sc = Math.min(1, (now - b.born) / 200), z = this.size * sc; c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.drawImage(b.img, -z / 2, -z / 2, z, z); c.restore(); }
+  }
+}
+
+/* ---------- sticker SVGs ---------- */
+export function starburst(l1, l2, fill = '#000', ink = '#fff') {
+  const pts = []; for (let i = 0; i < 48; i++) { const r = i % 2 ? 80 : 100, a = i / 48 * Math.PI * 2; pts.push((100 + Math.cos(a) * r).toFixed(1) + ',' + (100 + Math.sin(a) * r).toFixed(1)); }
+  return `<svg viewBox="0 0 200 200"><polygon points="${pts.join(' ')}" fill="${fill}"/><text x="100" y="92" text-anchor="middle" font-family="Anton" font-size="46" fill="${ink}">${l1}</text><text x="100" y="138" text-anchor="middle" font-family="Kanit" font-weight="800" font-size="34" fill="${ink}">${l2}</text></svg>`;
+}
+export function ringBadge(txt, id) {
+  return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="96" fill="#fff" stroke="#000" stroke-width="4"/><path id="${id}" d="M100,26 a74,74 0 1,1 -0.1,0" fill="none"/>
+  <g class="spin"><text font-family="Anton" font-size="23" letter-spacing="1"><textPath href="#${id}" textLength="462" lengthAdjust="spacing">${txt}</textPath></text></g>
+  <image href="img/mark.svg" x="58" y="58" width="84" height="84"/></svg>`;
+}
+export const eyesSVG = () => `<svg viewBox="0 0 90 60"><g stroke="#000" stroke-width="4"><ellipse cx="30" cy="30" rx="17" ry="26" fill="#fff"/><ellipse cx="66" cy="30" rx="17" ry="26" fill="#fff"/></g><ellipse cx="35" cy="38" rx="8" ry="11"/><ellipse cx="71" cy="38" rx="8" ry="11"/><path d="M4 18l-4-6M4 34H-3" stroke="#000" stroke-width="4" stroke-linecap="round"/></svg>`;
+export const smileySVG = () => `<svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#FFC23D" stroke="#000" stroke-width="6"/><circle cx="42" cy="50" r="7"/><circle cx="78" cy="50" r="7"/><path d="M34 72c10 16 42 16 52 0" fill="none" stroke="#000" stroke-width="6" stroke-linecap="round"/></svg>`;
+export const ICONS = {
+  spark: '<path d="M20 0C22 14 26 18 40 20C26 22 22 26 20 40C18 26 14 22 0 20C14 18 18 14 20 0Z"/>',
+  plus: '<path d="M16 4h8v12h12v8H24v12h-8V24H4v-8h12z"/>',
+  paw: '<ellipse cx="20" cy="27" rx="8" ry="7"/><circle cx="9" cy="17" r="4"/><circle cx="16" cy="9" r="4"/><circle cx="24" cy="9" r="4"/><circle cx="31" cy="17" r="4"/>',
+  bolt: '<path d="M24 0L6 23h12l-4 17 20-25H22z"/>',
+  ring: '<circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="4"/>',
+};
+export const icon = (k, cls = '') => `<svg class="${cls}" viewBox="0 0 40 40" fill="currentColor">${ICONS[k]}</svg>`;
+
+/* stop-motion jiggle every 6 s: steps every 125 ms */
+export function jiggle(els) {
+  let stop = false;
+  const run = () => { if (stop) return; els.forEach(({ el, dur, off, j, base = 0, pulse }) => { const t0 = performance.now();
+      const id = setInterval(() => { const p = (performance.now() - t0) / dur; if (p >= 1 || stop) { clearInterval(id); el.style.rotate = base + 'deg'; el.style.scale = ''; return; }
+        el.style.rotate = (base + off * Math.sin(Math.PI * p) + (Math.random() * 2 - 1) * j) + 'deg'; if (pulse) el.style.scale = 1 + (pulse - 1) * Math.sin(Math.PI * p); }, 125); }); };
+  const iv = setInterval(run, 6000); setTimeout(run, 1200);
+  return () => { stop = true; clearInterval(iv); };
+}
+
+/* ---------- feeding bowl: kibble pours in to match the daily amount (dog = deep bowl, cat = shallow dish on a stand with ears).
+   No physics: each piece falls to a precomputed slot in a mound, so it is cheap and never spins or jitters once settled. */
+export class Bowl {
+  constructor(canvas) {
+    this.cv = canvas; this.c = canvas.getContext('2d'); this.pieces = []; this.n = 0; this.pet = 'dog'; this.col = '#FFC23D'; this.raf = 0; this.live = false;
+    this.ro = new ResizeObserver(() => this.size()); this.ro.observe(canvas); this.size();
+  }
+  size() {
+    const r = this.cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio, 2); if (!r.width) return;
+    this.W = r.width; this.H = r.height; this.cv.width = r.width * dpr; this.cv.height = r.height * dpr; this.c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.geo(); this.pieces.forEach((p, i) => { const s = this.slots[i]; if (s) { p.tx = s.x; p.ty = s.y; if (p.done) { p.x = s.x; p.y = s.y; } } }); this.draw();
+  }
+  geo() {
+    const { W, H } = this, cat = this.pet === 'cat';
+    const rx = Math.min(W * (cat ? .3 : .33), cat ? 150 : 160), ry = rx * (cat ? .3 : .26);
+    const rimY = H * (cat ? .52 : .5), baseY = cat ? rimY + rx * .36 : Math.min(H * .9, rimY + rx * .62), brx = rx * (cat ? .72 : .7);
+    this.g = { cx: W / 2, rx, ry, rimY, baseY, brx, cat, pr: rx * (cat ? .075 : .085) };
+    // slots: candidates inside the bowl floor and the mound above it, ordered bottom-up
+    const g = this.g, step = g.pr * 1.45, mound = rx * (cat ? .5 : .62), cand = [];
+    let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let y = rimY + ry * .75; y > rimY - ry - mound; y -= step * .8) for (let x = -rx; x <= rx; x += step) {
+      const px = x + (rnd() - .5) * step * .6, py = y + (rnd() - .5) * step * .5, u = px / (rx * .9);
+      if (Math.abs(u) >= 1) continue;
+      const floor = rimY + ry * .72 * Math.sqrt(1 - u * u), top = rimY - ry * .2 - mound * (1 - u * u);
+      if (py > floor || py < top) continue;
+      cand.push({ x: g.cx + px, y: py, s: (floor - py) / (floor - top) + rnd() * .12 });
+    }
+    this.slots = cand.sort((a, b) => a.s - b.s);
+  }
+  set(n, pet, col) {
+    if (col) this.col = col;
+    if (pet && pet !== this.pet) { this.pet = pet; this.pieces = []; this.geo(); }
+    n = Math.min(n, this.slots.length);
+    const now = performance.now(); if (!RM && n > this.pieces.length) sfx('pour', { n: Math.ceil((n - this.pieces.length) / 3) });
+    while (this.pieces.length < n) {
+      const i = this.pieces.length, s = this.slots[i], k = this.pieces.filter(p => !p.done).length;
+      const pc = { tx: s.x, ty: s.y, x: this.g.cx + (Math.random() - .5) * this.g.rx * .35, y: -20, t0: now + k * 22, a: (Math.random() - .5) * 2, done: RM, out: 0,
+        shape: Math.random() < .14 ? 2 : Math.random() < .5 ? 1 : 0, tone: ['#9A5B2A', '#B87436', '#7A4520', '#C98A45'][Math.floor(Math.random() * 4)], bit: Math.random() < .12 };
+      if (RM) { pc.x = s.x; pc.y = s.y; }
+      this.pieces.push(pc);
+    }
+    if (this.pieces.length > n) this.pieces.slice(n).forEach(p => { if (!p.out) p.out = now; });
+    this.n = n; this.kick();
+  }
+  kick() { if (!this.raf) this.raf = requestAnimationFrame(t => this.tick(t)); }
+  tick(now) {
+    this.raf = 0; let busy = false;
+    for (const p of this.pieces) {
+      if (p.out) { busy = true; continue; }
+      if (p.done || now < p.t0) { busy ||= !p.done; continue; }
+      const t = (now - p.t0) / 1000, y = -20 + 1900 * t * t, dist = p.ty + 20, f = Math.min(1, (y + 20) / dist);
+      p.x = lerp(p.x, p.tx, Math.min(1, f * .25 + .02)); p.y = Math.min(y, p.ty);
+      if (y >= p.ty) { p.x = p.tx; p.y = p.ty; p.done = true; p.land = now; } busy = true;
+    }
+    this.pieces = this.pieces.filter(p => !(p.out && now - p.out > 260));
+    this.draw(now);
+    if (busy || this.pieces.some(p => p.land && now - p.land < 220)) this.kick();
+  }
+  draw(now = performance.now()) {
+    const { c, W, H, g } = this; if (!g) return; c.clearRect(0, 0, W, H);
+    const { cx, rx, ry, rimY, baseY, brx, cat } = g;
+    const body = () => { c.beginPath(); c.moveTo(cx - rx, rimY); c.ellipse(cx, rimY, rx, ry, 0, Math.PI, 0, true); c.lineTo(cx + brx, baseY); c.ellipse(cx, baseY, brx, ry * .8, 0, 0, Math.PI, false); c.closePath(); };
+    c.lineWidth = 3; c.strokeStyle = '#000'; c.lineJoin = 'round';
+    if (cat) { // stand legs + ears behind the dish
+      c.fillStyle = '#fff';
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * brx * .55, baseY); c.lineTo(cx + s * brx * .75, baseY + rx * .32); c.lineTo(cx + s * brx * .62, baseY + rx * .32); c.lineTo(cx + s * brx * .4, baseY); c.closePath(); c.fill(); c.stroke(); }
+      for (const s of [-1, 1]) { c.beginPath(); c.moveTo(cx + s * rx * .78, rimY - ry * .3); c.lineTo(cx + s * rx * .66, rimY - ry * 2.3); c.lineTo(cx + s * rx * .3, rimY - ry * .85); c.closePath(); c.fillStyle = this.col; c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(cx + s * rx * .68, rimY - ry * .65); c.lineTo(cx + s * rx * .64, rimY - ry * 1.7); c.lineTo(cx + s * rx * .44, rimY - ry * .95); c.closePath(); c.fillStyle = '#FF9EC7'; c.fill(); }
+    }
+    // hard shadow + inside
+    c.save(); c.translate(7, 7); body(); c.fillStyle = '#000'; c.fill(); c.restore();
+    c.beginPath(); c.ellipse(cx, rimY, rx, ry, 0, 0, 7); c.fillStyle = '#3b2416'; c.fill(); c.stroke();
+    // kibble
+    const r = g.pr;
+    for (const p of this.pieces) {
+      let k = 1; if (p.out) k = 1 - Math.min(1, (now - p.out) / 260);
+      let sq = 1; if (p.land) { const d = (now - p.land) / 220; if (d < 1) sq = 1 - .25 * Math.sin(d * Math.PI); }
+      c.save(); c.translate(p.x, p.y - (p.out ? (1 - k) * 30 : 0)); c.rotate(p.a); c.scale(k, k * sq); c.globalAlpha = k;
+      c.fillStyle = p.bit ? this.col : p.tone; c.lineWidth = 1.5; c.beginPath();
+      if (cat && p.shape === 2) { c.moveTo(-r, 0); c.quadraticCurveTo(0, -r * .9, r * .7, 0); c.lineTo(r * 1.1, -r * .5); c.lineTo(r * 1.1, r * .5); c.lineTo(r * .7, 0); c.quadraticCurveTo(0, r * .9, -r, 0); } // fish
+      else if (p.shape === 2) { for (const s of [-1, 1]) { c.moveTo(s * r * .9 + r * .35, -r * .35); c.arc(s * r * .9, -r * .35, r * .35, 0, 7); c.moveTo(s * r * .9 + r * .35, r * .35); c.arc(s * r * .9, r * .35, r * .35, 0, 7); } c.rect(-r * .9, -r * .28, r * 1.8, r * .56); } // bone
+      else if (p.shape === 1) { c.moveTo(0, -r); c.lineTo(r * .95, r * .7); c.lineTo(-r * .95, r * .7); c.closePath(); }
+      else c.ellipse(0, 0, r, r * .8, 0, 0, 7);
+      c.fill(); c.stroke(); c.restore();
+    }
+    c.globalAlpha = 1; c.lineWidth = 3;
+    // front of the bowl covers the pieces below the rim
+    body(); c.fillStyle = cat ? '#fff' : this.col; c.fill(); c.stroke();
+    c.save(); body(); c.clip();
+    c.fillStyle = cat ? this.col : '#fff'; c.fillRect(cx - rx - 4, rimY + (baseY - rimY) * (cat ? .5 : .42), rx * 2 + 8, (baseY - rimY) * (cat ? .22 : .16));
+    c.restore();
+    // emblem: paw (dog) / fish (cat)
+    const ey = rimY + ry + (baseY - rimY - ry) * (cat ? .1 : .35), es = rx * (cat ? .1 : .13); c.fillStyle = '#000';
+    if (!cat) { c.beginPath(); c.ellipse(cx, ey + es * .35, es * .55, es * .45, 0, 0, 7); for (const [dx, dy] of [[-.62, -.15], [-.24, -.55], [.24, -.55], [.62, -.15]]) { c.moveTo(cx + dx * es + es * .2, ey + dy * es); c.arc(cx + dx * es, ey + dy * es, es * .2, 0, 7); } c.fill(); }
+    // rim highlight line
+    c.beginPath(); c.ellipse(cx, rimY, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); c.strokeStyle = '#000'; c.stroke();
+  }
+  destroy() { cancelAnimationFrame(this.raf); this.ro.disconnect(); }
+}
