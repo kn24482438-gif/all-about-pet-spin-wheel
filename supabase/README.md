@@ -49,3 +49,20 @@ Row Level Security is on for every table. The website uses the publishable key a
 
 - **Online spins trust the phone number:** customer accounts still live in the browser (`auth.js`), so the database can't confirm that the phone belongs to the visitor. The fix is Supabase Auth with SMS OTP.
 - **LINE can't verify a scan:** the QR card is a LINE OA link, so the database can't tell whether the customer actually scanned it. Staff press "สแกนแล้ว" by hand.
+
+## 3D pack photos (Storage)
+
+Run `migrations/20261210000000_pack_photos.sql` in the SQL Editor, after the 12.12 file. It is safe to run again. It creates:
+
+- **Bucket `pack-photos`:** public read; webp, png or jpg, at most 600 KB each.
+- **Table `shop_pack`:** one row per product (shape, weight or cm, photo URL, colour). Anyone can read it, and every device shows the same pack.
+- **`pack_ticket(token, product, ext)`:** gives a one-off file name, valid for 10 minutes. Needs a manager PIN session.
+- **Storage policy:** an upload is accepted only under a file name that has a live ticket. Nothing can be overwritten or deleted from the browser.
+- **`pack_set(token, product, pack, color)`:** checks that the photo really is in the bucket, keeps only the known fields, and logs the change to `spin_audit`.
+
+How it works in the back office: Products → edit → **แพ็กเกจ 3D** → pick the shape and upload a photo → บันทึก. The site asks once for the manager PIN (the same one as the 12.12 desk), then uploads the photo, which the browser has already shrunk to at most 640 px webp, about 10–60 KB.
+
+Limits:
+
+- Old photos stay in the bucket when you replace them. Clean them up in Storage if you need to.
+- "คืนค่าเดิม" in the editor does not remove the cloud pack. Choose "ซองวาดเดิม" and save to remove it.

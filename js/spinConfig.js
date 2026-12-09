@@ -16,3 +16,7 @@ export const LOCAL_QR = {
   3: 'https://liff.line.me/1654883656-XqwKRkd4?aid=514zlsyy&cid=B2FE83FF5038A0099953B20AD2F253CE',
   4: 'https://liff.line.me/1654883656-XqwKRkd4?aid=514zlsyy&cid=B2FE83FF5038A0096B82B6B200DE04E9',
 };
+
+/* LINE OA add-friend link. Shown as a QR on the staff screen after a points scan (step 2: send the receipt slip in the chat
+   for extra points), and any time from the desk for customers who are not members yet. Scanning opens the OA in LINE. */
+export const LINE_OA = { url: 'https://line.me/R/ti/p/@514zlsyy', id: '@514zlsyy' };

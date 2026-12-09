@@ -9,7 +9,7 @@ const TK = 'aap-spin-token';
 const phoneOf = p => String(p || '').replace(/\D/g, '') || null;
 
 /* ---------- cloud ---------- */
-async function rpc(fn, args = {}) {
+export async function rpc(fn, args = {}) {
   let res;
   try {
     res = await fetch(`${SUPABASE.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
@@ -22,7 +22,7 @@ async function rpc(fn, args = {}) {
   }
   return body;
 }
-const token = () => { try { return JSON.parse(sessionStorage.getItem(TK) || 'null'); } catch { return null; } };
+export const token = () => { try { return JSON.parse(sessionStorage.getItem(TK) || 'null'); } catch { return null; } };
 const tk = () => { const t = token(); if (!t) { const e = new Error('ใส่ PIN พนักงานก่อน'); e.auth = true; throw e; } return t.token; };
 
 /* ---------- local helpers ---------- */

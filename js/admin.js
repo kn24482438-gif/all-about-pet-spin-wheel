@@ -2,7 +2,10 @@
    Front-end demo: staff PIN check, orders and stock all live in this browser. Charts are hand-made SVG/HTML in the
    site's brutalist style (black outlines, hard shadows), every chart has a hover tooltip and a table view. ---------- */
 import { ALL, BRANDS, byId, brandById, brandOf, baht, BITS, bitURL, PET, KIND, DEF, catalog, saveCatalog, isBase, baseOf } from './data.js';
-import { forget, drawFront } from './gl.js';
+import { forget, drawFront, previewThumb, loadPhoto } from './gl.js';
+import { SHAPES, photoColor, gramsOf } from './packKit.js';
+import { packCloud, isManager, managerLogin, savePack } from './packStore.js';
+import { setCloudPacks } from './data.js';
 import { thumb } from './gl.js';
 import { RM, esc, toast } from './main.js';
 import { STORES } from './stores.js';
@@ -421,16 +424,17 @@ export function mountAdmin(app, tab = 'dash') {
     if (!can('products.edit')) return;
     closeEditor(true);
     const p0 = id ? byId(id) : null, isNew = !p0, nOld = p0 ? p0.sizes.length : 0, sk = stock();
-    const d = p0 ? JSON.parse(JSON.stringify({ th: p0.th, en: p0.en, brand: p0.brand, pet: p0.pet, kind: p0.kind, color: p0.color, sizes: p0.sizes, blurb: p0.blurb || '', ing: p0.ing || '', kcal: p0.kcal || '', nut: p0.nut || {}, bits: p0.bits || [], hidden: !!p0.hidden }))
-      : { th: '', en: '', brand: 'aap', pet: 'dog', kind: 'dry', color: '#FFC23D', sizes: [['', '']], blurb: '', ing: '', kcal: '', nut: {}, bits: [...DEF.dry.bits], hidden: false };
+    const d = p0 ? JSON.parse(JSON.stringify({ th: p0.th, en: p0.en, brand: p0.brand, pet: p0.pet, kind: p0.kind, color: p0.color, sizes: p0.sizes, blurb: p0.blurb || '', ing: p0.ing || '', kcal: p0.kcal || '', nut: p0.nut || {}, bits: p0.bits || [], hidden: !!p0.hidden, pack: p0.pack || null }))
+      : { th: '', en: '', brand: 'aap', pet: 'dog', kind: 'dry', color: '#FFC23D', sizes: [['', '']], blurb: '', ing: '', kcal: '', nut: {}, bits: [...DEF.dry.bits], hidden: false, pack: null };
     const init = JSON.stringify(d), newQ = {};
+    const packKey = () => JSON.stringify(d.pack?.shape ? [d.pack, d.color] : null), pack0 = packKey();
     let mode = 'edit';
     ped = document.createElement('div'); ped.className = 'adr ped'; ped.setAttribute('role', 'dialog'); ped.setAttribute('aria-modal', 'true'); ped.setAttribute('aria-labelledby', 'pedH'); ped._prev = document.activeElement;
     const seg = (g, opts, v) => `<div class="seg" role="radiogroup" aria-label="${g}">${opts.map(([k, l]) => `<button type="button" role="radio" data-g="${g}" data-v="${k}" aria-checked="${v === k}" aria-pressed="${v === k}">${l}</button>`).join('')}</div>`;
     ped.innerHTML = `<div class="adr__p ped__p">
       <header class="adr__hd"><div><p class="disp">${isNew ? 'สินค้าใหม่' : 'แก้ไขสินค้า'}</p><h2 id="pedH">${isNew ? 'เพิ่มสินค้า' : esc(p0.th)}</h2></div><button type="button" class="adr__x" aria-label="ปิด">✕</button></header>
       <form class="adr__bd ped__f" id="pedF" novalidate autocomplete="off">
-        <div class="ped__pv" aria-hidden="true"><canvas id="pedCv" width="300" height="426"></canvas><small>ตัวอย่างหน้าซอง</small></div>
+        <div class="ped__pv" aria-hidden="true"><canvas id="pedCv" width="300" height="426"></canvas><img id="pedImg" alt="" hidden><small id="pedPvL">ตัวอย่างหน้าซอง</small></div>
         <fieldset class="ped__g"><legend>ข้อมูลหลัก</legend>
           <label class="fl"><span>ชื่อสินค้า (ไทย) <i>*</i></span><input name="th" maxlength="40" value="${esc(d.th)}" placeholder="เช่น ไก่ & ฟักทอง"><em class="fl__e" id="eTh"></em></label>
           <label class="fl"><span>ชื่อบนซอง (อังกฤษ) <i>*</i></span><input name="en" maxlength="30" value="${esc(d.en)}" placeholder="เช่น CHICKEN & PUMPKIN" autocapitalize="characters" spellcheck="false"><small>ใส่ & เพื่อแบ่งเป็นสองบรรทัด</small><em class="fl__e" id="eEn"></em></label>
@@ -441,6 +445,10 @@ export function mountAdmin(app, tab = 'dash') {
           <div class="psz" id="pSz"></div><em class="fl__e" id="eSz"></em>
           <button type="button" class="abtn sm" id="pSzAdd">${ic('M12 5v14M5 12h14')}เพิ่มขนาด</button>
           ${nOld ? '<p class="ped__note">ขนาดที่มีอยู่แล้วลบไม่ได้ เพื่อให้ออเดอร์เก่ายังแสดงถูกต้อง ถ้าไม่ขายแล้วให้ปิดการขายทั้งสินค้า</p>' : ''}
+        </fieldset>
+        <fieldset class="ped__g"><legend>แพ็กเกจ 3D</legend>
+          <div class="fl"><span>ทรงแพ็กเกจ</span><div class="chipsx chipsx--sm" role="radiogroup" aria-label="ทรงแพ็กเกจ">${[['', 'ซองวาดเดิม'], ...Object.entries(SHAPES).map(([k, v]) => [k, v.th])].map(([k, l]) => `<button type="button" role="radio" data-shape="${k}" aria-checked="false" aria-pressed="false">${l}</button>`).join('')}</div></div>
+          <div id="pKit"></div>
         </fieldset>
         <fieldset class="ped__g"><legend>หน้าซอง</legend>
           <div class="fl"><span>สีซอง</span><div class="swt" role="radiogroup" aria-label="สีซอง">${SWATCH.map(c => `<button type="button" role="radio" data-col="${c}" style="--c:${c}" aria-checked="${d.color.toLowerCase() === c.toLowerCase()}" aria-label="สี ${c}"></button>`).join('')}<label class="swt__c" title="เลือกสีเอง"><input type="color" id="pCol" value="${d.color}"><span>สีอื่น</span></label></div></div>
@@ -471,9 +479,38 @@ export function mountAdmin(app, tab = 'dash') {
       d.blurb = F.blurb.value.trim(); d.ing = F.ing.value.trim(); d.kcal = F.kcal.value.replace(/[^\d]/g, '');
       NUT.forEach(n => { const v = F['nut-' + n].value.trim(); if (v) d.nut[n] = /^\d+(\.\d+)?$/.test(v) ? v + '%' : v; else delete d.nut[n]; });
       d.hidden = !$p('#pLive').checked;
+      const k = d.pack; if (k) { const n = s => +String(F[s]?.value || '').replace(/[^\d.]/g, '') || 0;
+        if (k.shape === 'tissue') { k.cm = { w: n('kcm-w') || SHAPES.tissue.cm.w, h: n('kcm-h') || SHAPES.tissue.cm.h, d: n('kcm-d') || SHAPES.tissue.cm.d }; if (n('ksheets')) k.sheets = Math.round(n('ksheets')); else delete k.sheets; delete k.grams; delete k.count; }
+        else { delete k.cm; delete k.sheets; if (F.kgrams && n('kgrams')) k.grams = Math.round(n('kgrams')); else delete k.grams; if (k.shape === 'stick') k.count = Math.max(1, Math.min(8, Math.round(n('kcount')) || 4)); else delete k.count; } }
     }
     const prodOf = () => ({ ...d, id: id || 'new', shape: (p0 && !p0._new ? p0.shape : DEF[d.kind].shape), en: d.en || 'NEW PRODUCT', th: d.th || 'ชื่อสินค้า', sizes: d.sizes.map(z => [z[0] || '—', +z[1] || 0]), bits: d.bits.length ? d.bits : ['kibble'] });
-    function preview() { try { const src = drawFront(prodOf(), 300); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); } catch { } }
+    function preview() {
+      const kit = !!d.pack?.shape, im = $p('#pedImg'); cv.hidden = kit; im.hidden = !kit; $p('#pedPvL').textContent = kit ? 'ตัวอย่าง 3D' : 'ตัวอย่างหน้าซอง';
+      try { if (kit) im.src = previewThumb(prodOf()); else { const src = drawFront(prodOf(), 300); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); } } catch (e) { console.error(e); }
+    }
+    /* the template fields: photo, weight (or cm for tissue), number of sticks */
+    function drawKit() {
+      const k = d.pack, box = $p('#pKit');
+      ped.querySelectorAll('[data-shape]').forEach(x => { const on = (k?.shape || '') === x.dataset.shape; x.setAttribute('aria-pressed', on); x.setAttribute('aria-checked', on); });
+      if (!k) { box.innerHTML = '<p class="ped__note">ใช้ซองที่วาดจากชื่อและสติกเกอร์แบบเดิม เลือกทรงด้านบนเพื่อใช้รูปสินค้าจริงแปะหน้าแพ็กเกจ</p>'; return; }
+      const auto = gramsOf(d.sizes[0]?.[0]);
+      box.innerHTML = `<div class="kit">
+          <div class="kit__ph">${k.photo ? `<img src="${k.photo}" alt="รูปสินค้า">` : '<span>ยังไม่มีรูป</span>'}</div>
+          <div class="kit__b"><label class="abtn sm">${ic('M12 21V9M7 14l5-5 5 5M4 3h16')}${k.photo ? 'เปลี่ยนรูป' : 'อัปโหลดรูปสินค้า'}<input type="file" accept="image/*" id="kPhoto" hidden></label>
+            ${k.photo ? `<button type="button" class="abtn sm" id="kCol">ใช้สีจากรูป</button><button type="button" class="ped__lnk red" id="kRm">ลบรูป</button>` : ''}
+            <small>รูปหน้าสินค้า พื้นหลังโปร่ง (PNG) สวยสุด ย่อเหลือ 640px อัตโนมัติ</small></div></div>
+        ${k.shape === 'tissue' ? `<div class="fl4">${[['w', 'กว้าง'], ['h', 'สูง'], ['d', 'ลึก']].map(([a, l]) => `<label class="fl"><span>${l} (ซม.)</span><input name="kcm-${a}" inputmode="decimal" value="${esc(String(k.cm?.[a] ?? SHAPES.tissue.cm[a]))}" maxlength="5"></label>`).join('')}<label class="fl"><span>จำนวนแผ่น</span><input name="ksheets" inputmode="numeric" value="${esc(String(k.sheets || ''))}" maxlength="4"></label></div>`
+          : `<div class="fl2"><label class="fl"><span>น้ำหนัก (กรัม)</span><input name="kgrams" inputmode="numeric" value="${esc(String(k.grams || ''))}" placeholder="${auto ? `อัตโนมัติ ${auto}` : 'เช่น 1500'}" maxlength="6"><small>${auto ? `ว่างไว้ = ใช้ ${auto} ก. จากขนาดแรก` : 'ขนาดแพ็กเกจปรับตามน้ำหนัก'}</small></label>
+            ${k.shape === 'stick' ? `<label class="fl"><span>จำนวนซองในแพ็ก</span><input name="kcount" inputmode="numeric" value="${esc(String(k.count || 4))}" maxlength="1"></label>` : ''}</div>`}`;
+      const f = $p('#kPhoto'); f.onchange = async () => { const file = f.files[0]; if (!file) return;
+        try { k.photo = await shrink(file); await loadPhoto(k.photo); drawKit(); preview(); } catch { toast('เปิดรูปนี้ไม่ได้ ลองไฟล์ JPG หรือ PNG'); } };
+      const cb = $p('#kCol'); if (cb) cb.onclick = async () => { const im = await loadPhoto(k.photo); if (!im) return; d.color = photoColor(im); $p('#pCol').value = d.color; paintPicks(); preview(); };
+      const rm = $p('#kRm'); if (rm) rm.onclick = () => { delete k.photo; drawKit(); preview(); };
+    }
+    const shrink = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image();
+      im.onload = () => { const r = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); let out = c.toDataURL('image/webp', .85); if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/png'); ok(out); };
+      im.onerror = () => { URL.revokeObjectURL(u); no(); }; im.src = u; });
     const paintPicks = () => {
       ped.querySelectorAll('[data-g]').forEach(x => { const on = d[x.dataset.g] === x.dataset.v; x.setAttribute('aria-pressed', on); x.setAttribute('aria-checked', on); });
       ped.querySelectorAll('[data-col]').forEach(x => x.setAttribute('aria-checked', x.dataset.col.toLowerCase() === d.color.toLowerCase()));
@@ -500,22 +537,40 @@ export function mountAdmin(app, tab = 'dash') {
         ${canReset || canDel ? `<div class="ped__more">${canReset ? '<button type="button" class="ped__lnk" id="pReset">คืนค่าเดิมของสินค้านี้</button>' : ''}${canDel ? '<button type="button" class="ped__lnk red" id="pDel">ลบสินค้านี้</button>' : ''}</div>` : ''}`;
       else if (mode === 'leave') ft.innerHTML = `<p class="adr__q"><b>ยังไม่ได้บันทึก</b> ทิ้งการแก้ไขทั้งหมดไหม?</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">กลับไปแก้ต่อ</button><button type="button" class="abtn red" id="pDrop">ทิ้งการแก้ไข</button></div>`;
       else if (mode === 'del') ft.innerHTML = `<p class="adr__q"><b>ลบ "${esc(p0.th)}"?</b> ลบแล้วกู้คืนไม่ได้ (สินค้านี้ยังไม่มีออเดอร์)</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">ไม่ลบ</button><button type="button" class="abtn red" id="pDelOk">ลบสินค้า</button></div>`;
+      else if (mode === 'pin') ft.innerHTML = `<p class="adr__q"><b>ยืนยัน PIN ผู้จัดการ</b> เพื่อเก็บรูปและแพ็กเกจ 3D ไว้บน Supabase ทุกเครื่องจะเห็นตรงกัน</p><p class="ped__sum" id="pedSum" role="alert"></p>
+        <div class="ped__btns ped__pinrow"><input id="pPin" class="ped__pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="PIN ผู้จัดการ" aria-label="PIN ผู้จัดการ"><button type="button" class="abtn" id="pBack">กลับ</button><button type="button" class="abtn y" id="pPinOk">ยืนยันแล้วบันทึก</button></div>`;
       else if (mode === 'reset') ft.innerHTML = `<p class="adr__q"><b>คืนค่าเดิม?</b> ชื่อ ราคา สี และรายละเอียดจะกลับเป็นค่าเริ่มต้นของร้าน</p><div class="ped__btns"><button type="button" class="abtn" id="pBack">ไม่คืนค่า</button><button type="button" class="abtn red" id="pResetOk">คืนค่าเดิม</button></div>`;
       const on = (s, fn) => { const x = $p(s); if (x) x.onclick = fn; };
-      on('#pCancel', tryClose); on('#pSave', save); on('#pBack', () => { mode = 'edit'; foot(); });
+      on('#pCancel', tryClose); on('#pSave', save);
+      on('#pPinOk', async () => { const b = $p('#pPinOk'), pin = $p('#pPin').value.trim(); if (!pin) return $p('#pPin').focus(); b.disabled = true;
+        try { await managerLogin(pin); mode = 'edit'; foot(); save(); } catch (e) { b.disabled = false; $p('#pedSum').textContent = e.message; $p('#pPin').select(); } });
+      const pinI = $p('#pPin'); if (pinI) { pinI.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $p('#pPinOk').click(); } }; setTimeout(() => pinI.focus(), 30); } on('#pBack', () => { mode = 'edit'; foot(); });
       on('#pDrop', () => closeEditor()); on('#pDel', () => { mode = 'del'; foot(); $p('#pBack').focus(); }); on('#pReset', () => { mode = 'reset'; foot(); $p('#pBack').focus(); });
       on('#pDelOk', () => { const c = catalog(); c.added = c.added.filter(a => a.id !== id); saveCatalog(c); forget(id); did('product', `ลบสินค้า "${p0.th}" แล้ว`, id); closeEditor(); products(); });
       on('#pResetOk', () => { const c = catalog(); delete c.edits[id]; saveCatalog(c); forget(id); did('product', `คืนค่าเดิมของ "${byId(id).th}" แล้ว`, id); closeEditor(); products(); });
     }
     function tryClose() { if (mode === 'edit' && dirty()) { mode = 'leave'; foot(); $p('#pBack').focus(); } else closeEditor(); }
-    function save() {
+    let saving = false;
+    async function save() {
+      if (saving) return;
       collect(); const e = errors(); showErr(e);
       if (Object.keys(e).length) { $p('#pedSum').textContent = `ยังบันทึกไม่ได้ · แก้ ${Object.keys(e).length} จุดที่มีสีแดง`; (e.th ? F.th : e.en ? F.en : $p('#pSz input[aria-invalid], #pSz input')).focus(); return; }
-      const rec = { th: d.th, en: d.en, brand: d.brand, pet: d.pet, kind: d.kind, color: d.color, sizes: d.sizes.map(z => [z[0], +z[1]]), blurb: d.blurb, ing: d.ing, kcal: +d.kcal || 0, nut: d.nut, bits: d.bits.length ? d.bits : ['kibble'], hidden: d.hidden };
+      const rec = { th: d.th, en: d.en, brand: d.brand, pet: d.pet, kind: d.kind, color: d.color, sizes: d.sizes.map(z => [z[0], +z[1]]), blurb: d.blurb, ing: d.ing, kcal: +d.kcal || 0, nut: d.nut, bits: d.bits.length ? d.bits : ['kibble'], hidden: d.hidden, pack: d.pack?.shape ? d.pack : undefined };
       let pid = id;
       if (isNew) { const base = 'p-' + (d.en.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'item'); pid = base; let n = 2; while (byId(pid)) pid = base + '-' + n++; rec.shape = DEF[d.kind].shape; rec.addedAt = Date.now(); }
       else if (p0._new) rec.shape = DEF[d.kind].shape;
-      patchCat(pid, rec);
+      /* with Supabase the pack (and its photo) is stored there, not in this browser */
+      if (packCloud) {
+        if (packKey() !== pack0) {
+          if (!isManager()) { mode = 'pin'; foot(); return; }
+          const sb = $p('#pSave'); saving = true; sb.disabled = true; $p('#pedSum').textContent = d.pack?.photo?.startsWith('data:') ? 'กำลังอัปโหลดรูปขึ้น Supabase…' : 'กำลังบันทึกแพ็กเกจ…';
+          try { const r = await savePack(pid, d.pack?.shape ? d.pack : null, d.color); setCloudPacks([{ product_id: pid, pack: r?.pack || null, color: r?.color }], false); }
+          catch (err) { saving = false; if (err.auth) { mode = 'pin'; foot(); return; } sb.disabled = false; $p('#pedSum').textContent = err.message; return; }
+          saving = false;
+        }
+        delete rec.pack; rec.pack = undefined;
+      }
+      try { patchCat(pid, rec); } catch (err) { console.error(err); $p('#pedSum').textContent = 'บันทึกไม่ได้ · พื้นที่เก็บข้อมูลในเบราว์เซอร์เต็ม (รูปสินค้าใหญ่เกินไป)'; return; }
       d.sizes.forEach((_, i) => { if (i < nOld) return; const k = pid + ':' + i, q0 = +(newQ[i] || 0); if (q0) { const e = new Date(); e.setHours(0, 0, 0, 0); e.setMonth(e.getMonth() + ({ wet: 24, treat: 12 }[d.kind] || 15)); receive(k, q0, e.getTime(), 'สต็อกเริ่มต้น', who()); } else setStock(k, 0, who()); });
       did('product', isNew ? `เพิ่ม "${d.th}" แล้ว${d.hidden ? ' (ยังไม่วางขาย)' : ' ลูกค้าเห็นในร้านแล้ว'}` : `บันทึก "${d.th}" แล้ว`);
       closeEditor(); products();
@@ -523,6 +578,7 @@ export function mountAdmin(app, tab = 'dash') {
     }
     ped.addEventListener('click', e => {
       const g = e.target.closest('[data-g]'); if (g) { const was = d[g.dataset.g]; d[g.dataset.g] = g.dataset.v; /* a new product still on the default stickers follows the kind */ if (g.dataset.g === 'kind' && isNew && JSON.stringify(d.bits) === JSON.stringify(DEF[was].bits)) d.bits = [...DEF[g.dataset.v].bits]; paintPicks(); preview(); return; }
+      const sh = e.target.closest('[data-shape]'); if (sh) { collect(); const v = sh.dataset.shape; d.pack = v ? { ...(d.pack || {}), shape: v } : null; drawKit(); preview(); return; }
       const c = e.target.closest('[data-col]'); if (c) { d.color = c.dataset.col; $p('#pCol').value = d.color; paintPicks(); preview(); return; }
       const bt = e.target.closest('[data-bit]'); if (bt) { const k = bt.dataset.bit; if (d.bits.includes(k)) d.bits = d.bits.filter(x => x !== k); else if (d.bits.length < 3) d.bits.push(k); else { d.bits.shift(); d.bits.push(k); } paintPicks(); preview(); return; }
       if (e.target === ped) tryClose();
@@ -534,7 +590,7 @@ export function mountAdmin(app, tab = 'dash') {
     $p('.adr__x').onclick = tryClose;
     ped._key = e => { if (e.key === 'Escape') { e.preventDefault(); tryClose(); } else if (e.key === 'Tab') { const f = [...ped.querySelectorAll('button:not([disabled]),input,textarea')].filter(x => x.offsetParent); const i = f.indexOf(document.activeElement); if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); } } };
     addEventListener('keydown', ped._key);
-    drawSz(); paintPicks(); foot(); preview();
+    drawSz(); paintPicks(); drawKit(); foot(); preview();
     setTimeout(() => (isNew ? F.th : $p('.adr__x')).focus({ preventScroll: true }), 60);
   }
   function closeEditor(now) { if (!ped) return; const x = ped; ped = null; removeEventListener('keydown', x._key); x.classList.remove('on'); setTimeout(() => x.remove(), now || RM ? 0 : 260); if (!now) x._prev?.focus?.({ preventScroll: true }); }

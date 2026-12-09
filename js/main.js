@@ -1,5 +1,6 @@
 import { initGL, render, thumb } from './gl.js';
-import { PRODUCTS, byId, baht, SHIP_FREE, SHIP, bitURL, HERO } from './data.js';
+import { fetchPacks } from './packStore.js';
+import { PRODUCTS, byId, baht, SHIP_FREE, SHIP, bitURL, HERO, setCloudPacks } from './data.js';
 import { foam } from './fx.js';
 import { mountHome } from './home.js';
 import { mountShop } from './shop.js';
@@ -10,6 +11,7 @@ import { mountProfile } from './profile.js';
 import { mountAuth, me, firstName, initial } from './auth.js';
 import { mountCart, mountCheckout, mountDone } from './boxes.js';
 import { mountAdmin, staffEgg } from './admin.js';
+import { mountDeskPage } from './deskPage.js';
 import { shopDoors, basket, basketTarget } from './door.js';
 import { sfx, setSound, soundOn } from './sfx.js';
 import { mountSpinPage } from './spinPage.js';
@@ -145,7 +147,7 @@ function markNav(key) { document.querySelectorAll('.nav a').forEach(a => a.class
 nav.querySelectorAll('a').forEach(a => { a.addEventListener('pointerenter', () => moveInd(a)); a.addEventListener('focus', () => moveInd(a)); });
 nav.addEventListener('pointerleave', () => moveInd(activeNav())); nav.addEventListener('focusout', () => moveInd(activeNav()));
 addEventListener('resize', () => moveInd(activeNav()));
-const MENU = [['home', 'HOME', 'หน้าแรก', null, 'lamb'], ['shop', 'SHOP', 'หมา แมว ขนม ครบในนี้', p => true, 'salmon'], ['promos', 'PROMOS', 'โปรโมชั่นทุกแบรนด์', 11, 'beef'], ['1212', '12.12', 'ช้อปครบ หมุนวงล้อที่หน้าร้าน', null, 'tuna'], ['stores', 'STORES', 'สาขาและแผนที่', 4, 'duck']];
+const MENU = [['home', 'HOME', 'หน้าแรก', null, 'lamb'], ['shop', 'SHOP', 'หมา แมว ขนม ครบในนี้', p => true, 'salmon'], ['promos', 'PROMOS', 'โปรโมชั่นทุกแบรนด์', 11, 'beef'], ['stores', 'STORES', 'สาขาและแผนที่', 4, 'duck']];
 function buildMenu() {
   $('#mnuList').innerHTML = MENU.map(([r, w, th, f, pk]) => `<li><a href="#${r}" data-r="${r}" data-pk="${pk}">${typeof f === 'number' ? `<span class="mnu__n" aria-label="${f} ${r === 'promos' ? 'โปร' : 'สาขา'}">${f}</span>` : f ? `<span class="mnu__n" aria-label="${PRODUCTS.filter(f).length} รายการ">${PRODUCTS.filter(f).length}</span>` : '<span class="mnu__n" aria-hidden="true">↖</span>'}<span class="mnu__w" aria-label="${w}">${[...w].map((c, k) => `<i style="--k:${k};transition-delay:${RM ? 0 : 250 + k * 30}ms">${c}</i>`).join('')}</span><span class="mnu__th">${th}</span></a></li>`).join('');
   $('#mnuTop').innerHTML = ['chicken', 'tuna', 'jerky'].map(id => { const p = byId(id); return `<a class="mtop" href="#p-${id}" style="--c:${p.color}"><img src="${thumb(id)}" alt=""><div><b>${p.en}</b><span>${p.th} · เริ่ม ${baht(p.sizes[0][1])}</span></div></a>`; }).join('');
@@ -177,8 +179,8 @@ addEventListener('keydown', e => {
 
 /* ---------- router + page wipe ---------- */
 let cur = null, first = true, transit = false; // transit: the old page is frozen under the cover, so the cover animates on a free main thread
-function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === '1212') return { v: 'spin' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
-function colorOf(r) { return r.v === 'spin' ? '#B89BF5' : r.v === 'admin' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
+function routeOf(h) { h = (h || '').replace('#', ''); if (h === 'admin' || h.startsWith('admin-')) return { v: 'admin', tab: h.slice(6) || 'dash' }; if (h === 'login' || h === 'signup') return { v: 'auth', m: h }; if (h === 'stores') return { v: 'stores' }; if (h === '1212') return { v: 'spin' }; if (h === 'desk') return { v: 'desk' }; if (h === 'promos') return { v: 'promos' }; if (h === 'profile') return { v: 'profile' }; if (h === 'cart') return { v: 'cart' }; if (h === 'checkout') return { v: 'checkout' }; if (h.startsWith('order-')) return { v: 'done', no: h.slice(6) }; if (h.startsWith('brand-')) return { v: 'shop', f: 'all', b: h.slice(6) }; if (h.startsWith('p-') && byId(h.slice(2))) return { v: 'product', id: h.slice(2) }; if (h.startsWith('shop')) return { v: 'shop', f: h.split('-')[1] || 'all' }; return { v: 'home' }; }
+function colorOf(r) { return r.v === 'spin' ? '#B89BF5' : r.v === 'admin' || r.v === 'desk' ? '#FFC23D' : r.v === 'cart' || r.v === 'checkout' || r.v === 'done' ? '#FFC23D' : r.v === 'profile' ? '#FFC23D' : r.v === 'promos' ? '#FFC23D' : r.v === 'stores' ? '#FFC23D' : r.v === 'auth' ? '#FFC23D' : r.v === 'product' ? byId(r.id).color : r.v === 'shop' ? (r.f === 'cat' ? '#5DB7F2' : r.f === 'dog' ? '#FFC23D' : r.f === 'treat' ? '#FF9EC7' : '#8FD16F') : byId(HERO[1]).color; }
 /* wait until the browser has drawn two frames of the newly mounted page (layout, images, first paint happen under the cover) */
 export const decoded = (root, n = 14, ms = 400) => { const imgs = [...root.querySelectorAll('img')].slice(0, n).map(i => i.decode ? i.decode().catch(() => {}) : 0);
   return Promise.race([Promise.all(imgs), new Promise(r => setTimeout(r, ms))]); };
@@ -226,11 +228,11 @@ async function go() {
     closeMenuNow(); cur?.destroy?.(); window.scrollTo(0, 0); lenis?.scrollTo(0, { immediate: true });
     const app = $('#app'); app.innerHTML = ''; document.body.classList.remove('spd-big'); document.querySelectorAll('.spd__sheet,.spq,.spw').forEach(x => x.remove());
     setFlav(colorOf(r));
-    cur = r.v === 'admin' ? mountAdmin(app, r.tab) : r.v === 'spin' ? mountSpinPage(app) : r.v === 'cart' ? mountCart(app) : r.v === 'checkout' ? mountCheckout(app) : r.v === 'done' ? mountDone(app, r.no) : r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
+    cur = r.v === 'admin' ? mountAdmin(app, r.tab) : r.v === 'desk' ? mountDeskPage(app) : r.v === 'spin' ? mountSpinPage(app) : r.v === 'cart' ? mountCart(app) : r.v === 'checkout' ? mountCheckout(app) : r.v === 'done' ? mountDone(app, r.no) : r.v === 'profile' ? mountProfile(app) : r.v === 'promos' ? mountPromos(app) : r.v === 'stores' ? mountStores(app) : r.v === 'auth' ? mountAuth(app, r.m) : r.v === 'product' ? mountProduct(app, r.id) : r.v === 'shop' ? mountShop(app, r.f, r.b) : mountHome(app, first && !RM);
     if (!first) cur.enter?.();
     basket(r.v === 'shop' || r.v === 'product');
     cur.key = JSON.stringify(r);
-    document.title = r.v === 'admin' ? 'หลังร้าน | ALLABOUTPET' : r.v === 'spin' ? '12.12 Spin & Win | ALLABOUTPET' : r.v === 'cart' ? 'ตะกร้าของฉัน | ALLABOUTPET' : r.v === 'checkout' ? 'ชำระเงิน | ALLABOUTPET' : r.v === 'done' ? 'สั่งซื้อสำเร็จ | ALLABOUTPET' : r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
+    document.title = r.v === 'admin' ? 'หลังร้าน | ALLABOUTPET' : r.v === 'desk' ? 'วงล้อ 12.12 พนักงาน | ALLABOUTPET' : r.v === 'spin' ? '12.12 Spin & Win | ALLABOUTPET' : r.v === 'cart' ? 'ตะกร้าของฉัน | ALLABOUTPET' : r.v === 'checkout' ? 'ชำระเงิน | ALLABOUTPET' : r.v === 'done' ? 'สั่งซื้อสำเร็จ | ALLABOUTPET' : r.v === 'profile' ? 'โปรไฟล์ของฉัน | ALLABOUTPET' : r.v === 'promos' ? 'โปรโมชั่น | ALLABOUTPET' : r.v === 'stores' ? 'สาขาของเรา | ALLABOUTPET' : r.v === 'auth' ? (me() ? 'บัญชีของฉัน' : r.m === 'login' ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก') + ' | ALLABOUTPET' : r.v === 'product' ? `${byId(r.id).th} | ALLABOUTPET` : r.v === 'shop' ? 'ร้านค้า | ALLABOUTPET' : 'ALLABOUTPET อาหารสัตว์อบช้า';
     if (!first) $('#app').focus({ preventScroll: true });
     transit = false;
   });
@@ -299,6 +301,7 @@ async function leave(color, enter) {
   letters(); staffEgg();
   const skipIntro = () => { if (!intro.isConnected || leaving) return; leaving = true; intro.remove(); unlock(); cur?.enter?.(); };
   intro.querySelector('.intro__skip').onclick = skipIntro; intro.addEventListener('pointerdown', skipIntro); // tap anywhere skips
+  try { setCloudPacks(await fetchPacks()); } catch (e) { console.error(e); } // before initGL, so their photos load with the fonts
   try { await initGL(); } catch (e) { console.error(e); }
   window.__p = 80;
   footer(); drawCart(); buildMenu(); drawAcct();

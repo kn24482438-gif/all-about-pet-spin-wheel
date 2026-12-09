@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คู่มือพนักงาน วงล้อ 12.12</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/svg+xml" href="img/mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Anuphan:wght@400;600;700&family=Kanit:wght@800&display=swap">
+<style>
+:root{--ink:#14112A;--bg:#F4ECDD;--card:#fff;--y:#FFC23D;--g:#06C755;--p:#D6C8FF;--pink:#FFC6DC;--soft:#FFF7DD;--line:3px solid var(--ink);--mute:#5A5470}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 'Anuphan',system-ui,sans-serif}
+img{max-width:100%;display:block}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px 80px}
+h1,h2,h3{font-family:'Kanit',sans-serif;font-weight:800;line-height:1.2;margin:0}
+.disp{font-family:'Anton',sans-serif;font-weight:400;letter-spacing:.01em}
+a{color:inherit}
+/* top */
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff}
+.top__in{max-width:860px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.top__in b{font-family:'Anton';font-weight:400;font-size:20px;letter-spacing:.02em}
+.top__in span{flex:1;font-size:14px;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:var(--line);background:var(--y);color:var(--ink);font:800 15px/1 'Kanit';text-decoration:none;cursor:pointer;box-shadow:3px 3px 0 var(--ink)}
+.top .btn{border-color:#fff;box-shadow:none;min-height:38px;font-size:14px}
+.hero{padding:28px 0 8px}
+.hero .k{display:inline-block;padding:4px 10px;background:var(--ink);color:var(--y);font:400 15px 'Anton';letter-spacing:.04em}
+.hero h1{font-size:clamp(34px,8vw,58px);margin:10px 0 8px}
+.hero p{margin:0;font-size:18px;color:var(--mute)}
+/* cheat sheet */
+.cheat{margin:22px 0;border:var(--line);background:var(--card);box-shadow:6px 6px 0 var(--ink)}
+.cheat h2{padding:12px 16px;background:var(--y);border-bottom:var(--line);font-size:22px}
+.cheat ol{list-style:none;margin:0;padding:6px 16px 12px}
+.cheat li{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;padding:12px 0;border-bottom:2px dashed #D9D2C2}
+.cheat li:last-child{border-bottom:0}
+.n{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--y);font:400 20px 'Anton'}
+.cheat b{font-family:'Kanit';font-weight:800;font-size:18px}
+.cheat small{display:block;color:var(--mute);font-size:15px;line-height:1.45}
+/* toc */
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.toc a{padding:8px 12px;border:2px solid var(--ink);background:#fff;font-weight:700;font-size:14.5px;text-decoration:none}
+/* steps */
+.step{margin:34px 0 0;scroll-margin-top:70px}
+.step__h{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.step__h .n{width:48px;height:48px;font-size:24px;flex:none}
+.step__h h2{font-size:clamp(24px,5.4vw,32px)}
+.step__h p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+.card{border:var(--line);background:var(--card);padding:16px;box-shadow:4px 4px 0 var(--ink)}
+.do{margin:0;padding-left:22px}
+.do li{margin:0 0 8px}
+.do li::marker{font-weight:800}
+.do small{display:block;color:var(--mute);font-size:14.5px}
+.say{position:relative;margin:14px 0 0;padding:14px 16px 14px 54px;border-radius:18px;background:var(--soft);border:2px solid #E9D59A}
+.say::before{content:"พูด";position:absolute;left:12px;top:14px;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--ink);color:var(--y);font:800 12px 'Kanit'}
+.say q{display:block;font-weight:700;font-size:18px;line-height:1.5;quotes:"“" "”"}
+.say q+q{margin-top:8px}
+.say small{display:block;margin-top:6px;color:#7A5B00;font-size:14px}
+.warn{margin:14px 0 0;padding:12px 14px;border-left:6px solid #E5484D;background:#FFF0F0;font-size:15.5px}
+.warn b{color:#B42318}
+.ok{margin:14px 0 0;padding:12px 14px;border-left:6px solid var(--g);background:#ECFBF2;font-size:15.5px}
+figure{margin:0}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.shots.one{grid-template-columns:1fr}
+.shot{border:var(--line);background:#fff;overflow:hidden}
+.shot img{width:100%;height:auto;aspect-ratio:auto}
+.shot.tall img{max-height:560px;object-fit:cover;object-position:top}
+figcaption{padding:6px 10px;border-top:2px solid var(--ink);font-size:13.5px;font-weight:700;background:#FBF8F1}
+.branch{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0 0}
+.branch div{padding:12px;border:var(--line);text-align:center;font-weight:700}
+.branch div:first-child{background:var(--pink)}.branch div:last-child{background:#BFE9C2}
+.branch b{display:block;font:800 22px 'Kanit'}
+@media(max-width:420px){.branch{grid-template-columns:1fr}}
+/* faq */
+.faq details{border:var(--line);background:#fff;margin:0 0 10px}
+.faq summary{padding:14px 16px;font:800 17px/1.35 'Kanit';cursor:pointer;list-style:none;display:flex;gap:10px}
+.faq summary::before{content:"?";flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;background:var(--y);font-size:15px}
+.faq details[open] summary{border-bottom:2px dashed #D9D2C2}
+.faq .a{padding:12px 16px 14px}
+.faq .a p{margin:0 0 8px}
+.never{border:var(--line);background:var(--ink);color:#fff;padding:18px;box-shadow:4px 4px 0 #E5484D}
+.never h2{color:#FF8A8F;font-size:24px;margin-bottom:8px}
+.never li{margin:0 0 8px}
+.mgr{background:#EFEAFB}
+footer{margin-top:40px;font-size:14px;color:var(--mute);text-align:center}
+@media print{
+  .top,.toc,.noprint{display:none!important}
+  body{background:#fff;font-size:13px}
+  .card,.cheat,.shot{box-shadow:none}
+  .step{break-inside:avoid-page;margin-top:18px}
+  .shots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .shot.tall img{max-height:340px}
+  .faq details{break-inside:avoid}.faq details:not([open]) .a{display:block}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="top__in"><b>12.12</b><span>คู่มือพนักงาน · วงล้อ SPIN &amp; WIN</span><button class="btn noprint" type="button" onclick="print()">พิมพ์</button></div></header>
+<main class="wrap">
+
+<section class="hero">
+  <span class="k">STAFF GUIDE</span>
+  <h1>หมุนวงล้อให้ลูกค้า<br>ใน 4 ขั้น</h1>
+  <p>ลูกค้าไม่ได้หมุนเอง <b>พนักงานหมุนให้</b> บนมือถือของร้าน อ่านจบใน 5 นาที มีบทพูดให้ทุกขั้น</p>
+</section>
+
+<section class="cheat" aria-labelledby="cheatH">
+  <h2 id="cheatH">สรุปสั้น จำแค่นี้</h2>
+  <ol>
+    <li><span class="n">1</span><div><b>ยอดครบ <span class="th">฿1,212</span> ไหม?</b><small>ครบ = หมุนได้ 1 ครั้ง ต่อ 1 บิล</small></div></li>
+    <li><span class="n">2</span><div><b>กรอกยอด แล้วกด “ตรวจสิทธิ์แล้วหมุน”</b><small>เบอร์และชื่อลูกค้าไม่ต้องใส่ก็ได้</small></div></li>
+    <li><span class="n">3</span><div><b>ได้แต้ม → เปิด QR ให้สแกน · ได้ของ → ให้ลูกค้าเลือก 1 ชิ้น</b><small>ลูกค้าสแกนเสร็จแล้วค่อยกด “ลูกค้าสแกนรับแต้มแล้ว”</small></div></li>
+    <li><span class="n">4</span><div><b>ขึ้น QR ส่งสลิป → บอกลูกค้าแอดไลน์ส่งสลิป</b><small>ส่งสลิปในแชทไลน์ร้าน = ได้แต้มเพิ่มตามยอดซื้อ</small></div></li>
+  </ol>
+</section>
+
+<nav class="toc" aria-label="สารบัญ">
+  <a href="#s0">เริ่มกะ</a><a href="#s1">1 เช็กยอด</a><a href="#s2">2 หมุน</a><a href="#s3a">3 ได้แต้ม</a><a href="#s3b">3 ได้ของ</a><a href="#s4">4 ส่งสลิป</a><a href="#new">ลูกค้าใหม่</a><a href="#later">สแกนทีหลัง</a><a href="#faq">ปัญหาที่เจอบ่อย</a><a href="#mgr">ผู้จัดการ</a>
+</nav>
+
+<!-- 0 -->
+<section class="step" id="s0">
+  <div class="step__h"><span class="n">0</span><div><h2>เริ่มกะ: เปิดหน้าวงล้อ</h2><p>ทำครั้งเดียวตอนเริ่มงาน</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>เปิดลิงก์หน้าวงล้อพนักงาน <b>เว็บร้าน/#desk</b> (ผู้จัดการส่งให้) <small>ครั้งแรกให้กด “แชร์ → เพิ่มไปยังหน้าจอโฮม” จะได้เปิดง่าย</small></li>
+        <li>ใส่ <b>PIN พนักงาน</b> แล้วกด <b>เข้าใช้</b> (ไม่ต้องล็อกอินหลังร้าน)</li>
+        <li>เช็กว่าแถบสาขาด้านบนวงล้อเป็น <b>สาขาของเรา</b></li>
+        <li>ด้านบนต้องขึ้นจุดเขียว <b>ออนไลน์</b> ถ้าไม่ขึ้น ให้เช็กเน็ต</li>
+      </ol>
+      <div class="ok">PIN ใช้ได้ทั้งกะ ถ้าปิดเบราว์เซอร์ต้องใส่ใหม่ เลิกงานแล้วกด <b>ล็อก</b> ทุกครั้ง</div>
+      <div class="warn"><b>PIN ผิด 10 ครั้ง</b> ระบบจะล็อก 10 นาที อย่าเดาสุ่ม ให้ถามผู้จัดการ</div>
+    </div>
+    <figure class="shot"><img src="img/guide/01-pin.webp" alt="หน้าใส่ PIN พนักงาน มีปุ่มตัวเลข 0-9 และปุ่มเข้าใช้" loading="lazy" width="724" height="1026"><figcaption>หน้าใส่ PIN</figcaption></figure>
+  </div>
+</section>
+
+<!-- 1 -->
+<section class="step" id="s1">
+  <div class="step__h"><span class="n">1</span><div><h2>เช็กยอดบิล</h2><p>ยอดซื้อต่อ 1 บิล ครบ <span class="th">฿1,212</span> ได้หมุน 1 ครั้ง</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <div class="branch"><div><b>ยอดครบ</b>ชวนหมุนเลย</div><div><b>ยอดไม่ครบ</b>ชวนซื้อเพิ่ม</div></div>
+      <div class="say"><q>ยอดครบ <span class="th">1,212</span> บาทแล้วค่ะ ได้สิทธิ์หมุนวงล้อ 12.12 ฟรี 1 ครั้ง ทุกช่องมีรางวัลนะคะ</q><small>ยอดครบ</small></div>
+      <div class="say"><q>อีกแค่ ___ บาทก็ได้หมุนวงล้อแล้วค่ะ ทุกช่องมีรางวัล รับอะไรเพิ่มไหมคะ</q><small>ยอดไม่ครบ: บอกส่วนต่างให้ลูกค้า</small></div>
+    </div>
+    <figure class="shot tall"><img src="img/guide/12-under.webp" alt="กรอกยอด 500 บาท ระบบแจ้งว่ายอดยังไม่ถึงขั้นต่ำ" loading="lazy" width="724" height="1536"><figcaption>ยอดไม่ถึง ระบบไม่ให้หมุน (ข้อความสีแดง)</figcaption></figure>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="step" id="s2">
+  <div class="step__h"><span class="n">2</span><div><h2>กรอกยอด แล้วหมุน</h2><p>ไม่ต้องกรอกเลขใบเสร็จ ระบบออกเลขรายการให้เอง</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>ช่อง <b>ยอดซื้อ (บาท)</b> ใส่ยอดตามบิล</li>
+        <li><b>เบอร์ลูกค้า</b> ใส่ก็ได้ ไม่ใส่ก็ได้ (ใส่ไว้จะค้นหาประวัติง่าย)</li>
+        <li>ปุ่มด้านบนต้องเป็นสีเขียว <b>บันทึกสิทธิ์จริง</b> (ถ้าเป็น “ทดลอง” จะไม่บันทึก)</li>
+        <li>กด <b>ตรวจสิทธิ์แล้วหมุน</b> แล้ว<b>หันจอให้ลูกค้าดู</b>ตอนวงล้อหมุน</li>
+      </ol>
+      <div class="say"><q>หมุนให้นะคะ ลุ้นด้วยกันเลยค่ะ!</q></div>
+      <div class="ok">อยากให้ลูกค้าดูชัด ๆ กดปุ่ม <b>จอลูกค้า</b> ด้านบน วงล้อจะขยายเต็มจอ</div>
+      <div class="warn"><b>กดหมุนครั้งเดียวพอ</b> ระหว่างหมุนปุ่มจะกดไม่ได้ อย่ารีเฟรชหน้า</div>
+    </div>
+    <div class="shots">
+      <figure class="shot"><img src="img/guide/03-form.webp" alt="ฟอร์มรับสิทธิ์ กรอกยอด 1450 บาท และเบอร์ลูกค้า" loading="lazy" width="724" height="1490"><figcaption>กรอกยอด → กดปุ่มดำ</figcaption></figure>
+      <figure class="shot"><img src="img/guide/04-spinning.webp" alt="วงล้อ 12 ช่องกำลังหมุน" loading="lazy" width="724" height="1208"><figcaption>วงล้อกำลังหมุน</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 3a -->
+<section class="step" id="s3a">
+  <div class="step__h"><span class="n">3</span><div><h2>ถ้าได้ <u>แต้ม</u>: เปิด QR ให้สแกน</h2><p>ช่อง 1, 2, 3 แต้ม รับผ่าน LINE OA ของร้าน</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>จอขึ้น <b>ได้แต้มสะสม!</b> กด <b>แสดง QR รับแต้ม</b></li>
+        <li>ให้ลูกค้าเปิด <b>LINE</b> หรือกล้องมือถือ สแกน QR บน<b>จอเรา</b></li>
+        <li>รอจนลูกค้าเห็นว่า<b>แต้มเข้าแล้ว</b></li>
+        <li>กด <b>ลูกค้าสแกนรับแต้มแล้ว</b> (ปุ่มเขียว)</li>
+      </ol>
+      <div class="say"><q>ได้ 2 แต้มค่ะ! รบกวนเปิดไลน์สแกน QR นี้ รับแต้มเข้าบัตรสะสมได้เลยค่ะ</q><q>สะสมครบ 50 แต้ม แลกส่วนลด 200 บาทนะคะ</q></div>
+      <div class="warn"><b>QR ซ่อนเองใน 60 วิ</b> ถ้าลูกค้ายังไม่ได้สแกน กด <b>แสดงอีกครั้ง</b> (ระบบนับจำนวนครั้งที่เปิด)</div>
+      <div class="warn"><b>ห้ามให้ลูกค้าถ่ายรูป QR</b> และห้ามส่ง QR ทางแชท QR ใช้สแกนที่หน้าเคาน์เตอร์เท่านั้น</div>
+    </div>
+    <div class="shots">
+      <figure class="shot tall"><img src="img/guide/05-points.webp" alt="หน้าต่างได้แต้มสะสม +2 แต้ม มีปุ่มแสดง QR รับแต้ม" loading="lazy" width="780" height="1688"><figcaption>กด “แสดง QR รับแต้ม”</figcaption></figure>
+      <figure class="shot tall"><img src="img/guide/06-qr.webp" alt="QR รับแต้มสีเขียว พร้อมปุ่มลูกค้าสแกนรับแต้มแล้ว (รูปนี้เป็น QR ตัวอย่าง)" loading="lazy" width="780" height="1688"><figcaption>ลูกค้าสแกน → กดปุ่มเขียว (QR ในรูปเป็นตัวอย่าง)</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 3b -->
+<section class="step" id="s3b">
+  <div class="step__h"><span class="n">3</span><div><h2>ถ้าได้ <u>ของรางวัล</u>: ให้ลูกค้าเลือก</h2><p>ของทั่วไป ของพิเศษ หรือรางวัลใหญ่ เลือกได้ 1 ชิ้นจากกลุ่มที่ได้</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>จอขึ้นรายการของในกลุ่มนั้น ให้<b>ลูกค้าชี้</b>ชิ้นที่อยากได้</li>
+        <li>แตะชิ้นนั้น (ขึ้นกรอบเหลือง) แล้วกด <b>ยืนยันรับรางวัล</b></li>
+        <li>ระบบตัดสต็อกให้เอง หยิบของให้ลูกค้าได้เลย</li>
+      </ol>
+      <div class="say"><q>ยินดีด้วยค่ะ ได้ของรางวัล! เลือกได้ 1 ชิ้นจากนี้เลยค่ะ</q><q>ได้ชิ้นนี้นะคะ ขอบคุณที่ร่วมสนุกค่ะ</q></div>
+      <div class="ok">ถ้าของในกลุ่มหมดพอดี ระบบจะเปลี่ยนเป็น <b>1 แต้ม</b> ให้เอง แล้วไปทำตามขั้น “ได้แต้ม”</div>
+      <div class="warn"><b>ปิดหน้าเลือกไม่ได้จนกว่าจะเลือกเสร็จ</b> ถ้าเผลอออกจากหน้า กลับมาจะมีแถบ “มีรางวัลรอลูกค้าเลือก” ให้กดต่อ</div>
+    </div>
+    <div class="shots">
+      <figure class="shot tall"><img src="img/guide/09-picked.webp" alt="หน้าเลือกของรางวัล เลือกชิ้นแรกแล้วขึ้นกรอบเหลือง" loading="lazy" width="780" height="1688"><figcaption>แตะชิ้นที่ลูกค้าเลือก → ยืนยัน</figcaption></figure>
+      <figure class="shot tall"><img src="img/guide/10-gift.webp" alt="หน้าต่างแจ้งรับของรางวัลแล้ว ตัดสต็อกแล้ว" loading="lazy" width="780" height="1688"><figcaption>ตัดสต็อกแล้ว มอบของได้</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="step" id="s4">
+  <div class="step__h"><span class="n">4</span><div><h2>QR ส่งสลิป รับแต้มเพิ่ม</h2><p>ขึ้นเองทันทีหลังกด “ลูกค้าสแกนรับแต้มแล้ว”</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>จอขึ้น <b>ขั้นที่ 2/2 ส่งสลิปรับแต้มเพิ่ม</b> พร้อม QR ไลน์ร้าน</li>
+        <li>ให้ลูกค้าสแกน → แอดไลน์ร้าน <b>@514zlsyy</b></li>
+        <li>บอกลูกค้า<b>ส่งรูปสลิปในแชท</b> แอดมินจะเพิ่มแต้มตามยอดซื้อให้</li>
+        <li>กด <b>บอกลูกค้าแล้ว เสร็จสิ้น</b></li>
+      </ol>
+      <div class="say"><q>อีกนิดเดียวค่ะ สแกนแอดไลน์ร้าน แล้วส่งรูปสลิปในแชท รับแต้มเพิ่มตามยอดซื้อนะคะ</q><q>ถ้าลูกค้าบอกว่า “ไม่มีรูปสลิป”: ถ่ายรูปบิลที่ได้ไปส่งได้เลยค่ะ</q></div>
+      <div class="ok">QR นี้เป็นลิงก์แอดไลน์ธรรมดา ไม่หายเอง สแกนกี่ครั้งก็ได้</div>
+    </div>
+    <figure class="shot tall"><img src="img/guide/07-slip.webp" alt="หน้าส่งสลิปรับแต้มเพิ่ม มี QR ไลน์ร้าน และกล่องบอกลูกค้า" loading="lazy" width="780" height="1688"><figcaption>อ่านกล่องสีครีม “บอกลูกค้า” ได้เลย</figcaption></figure>
+  </div>
+</section>
+
+<!-- new -->
+<section class="step" id="new">
+  <div class="step__h"><span class="n disp">+</span><div><h2>ลูกค้าใหม่ ยังไม่เคยแอดไลน์ร้าน</h2><p>ใช้ได้ทุกเวลา ไม่ต้องหมุนวงล้อ</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>กดปุ่มเขียว <b>QR แอดไลน์</b> ด้านบนหน้าวงล้อ</li>
+        <li>ให้ลูกค้าสแกน → เข้าหน้าไลน์ร้าน → กดเพิ่มเพื่อน</li>
+        <li>กด <b>เสร็จแล้ว</b></li>
+      </ol>
+      <div class="say"><q>เป็นสมาชิกไลน์ร้านหรือยังคะ? สแกนตรงนี้แอดไลน์ได้เลย สะสมแต้มแลกส่วนลดได้ แล้วส่งรูปสลิปในแชทรับแต้มได้ทันทีค่ะ</q></div>
+    </div>
+    <div class="shots">
+      <figure class="shot tall"><img src="img/guide/13-header.webp" alt="หน้าวงล้อด้านบน มีปุ่มสีเขียว QR แอดไลน์" loading="lazy" width="780" height="1688"><figcaption>ปุ่มเขียว “QR แอดไลน์”</figcaption></figure>
+      <figure class="shot tall"><img src="img/guide/14-join.webp" alt="QR แอดไลน์สำหรับสมาชิกใหม่" loading="lazy" width="780" height="1688"><figcaption>ลูกค้าสแกนแอดไลน์</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- later -->
+<section class="step" id="later">
+  <div class="step__h"><span class="n disp">↺</span><div><h2>ลูกค้ารีบ ขอสแกนทีหลัง</h2><p>แต้มไม่หาย รออยู่ในรายการ</p></div></div>
+  <div class="grid">
+    <div class="card">
+      <ol class="do">
+        <li>ตอนได้แต้ม กด <b>ไว้ทีหลัง</b></li>
+        <li>เมื่อลูกค้ากลับมา: เลื่อนลงไปแท็บ <b>แต้ม · QR LINE</b></li>
+        <li>หาจาก<b>เบอร์</b>หรือ<b>เวลา</b> แล้วกด <b>แสดง QR</b> ของรายการนั้น</li>
+        <li>ลูกค้าสแกน → กดปุ่มเขียว → บอกเรื่องส่งสลิปเหมือนขั้นที่ 4</li>
+      </ol>
+      <div class="say"><q>ไม่เป็นไรค่ะ แต้มเก็บไว้ให้แล้ว กลับมาสแกนที่เคาน์เตอร์ได้เลยนะคะ</q></div>
+      <div class="ok">ตัวเลข <b>แต้มรอสแกน LINE</b> ด้านบนบอกว่ายังมีกี่รายการค้างอยู่ ก่อนปิดร้านควรเป็น 0</div>
+    </div>
+    <figure class="shot"><img src="img/guide/11-waiting.webp" alt="รายการแต้มรอสแกน มีปุ่มแสดง QR" loading="lazy" width="652" height="254"><figcaption>รายการค้างสแกน → กด “แสดง QR”</figcaption></figure>
+  </div>
+</section>
+
+<!-- never -->
+<section class="step">
+  <div class="never">
+    <h2>ห้ามทำ</h2>
+    <ul>
+      <li>ห้ามถ่ายรูปหรือส่ง QR แต้มให้ลูกค้าทางแชท</li>
+      <li>ห้ามกด “ลูกค้าสแกนรับแต้มแล้ว” ก่อนลูกค้าสแกนจริง</li>
+      <li>ห้ามหมุนให้บิลเดิมซ้ำ 1 บิล = 1 ครั้ง (ระบบไม่มีเลขใบเสร็จ พนักงานต้องดูเอง)</li>
+      <li>ห้ามบอก PIN ให้คนอื่น และกด “ล็อก” ทุกครั้งที่วางมือถือ</li>
+      <li>ห้ามใช้โหมด “ทดลอง” ตอนมีลูกค้าจริง เพราะจะไม่บันทึก</li>
+    </ul>
+  </div>
+</section>
+
+<!-- faq -->
+<section class="step faq" id="faq">
+  <div class="step__h"><span class="n">?</span><div><h2>ปัญหาที่เจอบ่อย</h2><p>แตะคำถามเพื่อดูคำตอบ</p></div></div>
+  <details><summary>QR หายไปก่อนลูกค้าสแกน</summary><div class="a"><p>ปกติ QR ซ่อนเองใน 60 วินาที กด <b>แสดงอีกครั้ง</b> ได้เลย ระบบนับจำนวนครั้งไว้</p></div></details>
+  <details><summary>ลูกค้าสแกนแล้วขึ้นว่าใช้แล้ว / แต้มไม่เข้า</summary><div class="a"><p>ให้ลูกค้าเช็กบัตรสะสมแต้มในไลน์ก่อน ถ้าแต้มยังไม่เข้า <b>ยังไม่ต้องกดปุ่มเขียว</b> ให้จดเลขรายการ (เช่น EK-0943-K7P) แล้วแจ้งผู้จัดการหรือแอดมินไลน์</p></div></details>
+  <details><summary>เผลอกดปุ่มเขียวไปก่อนลูกค้าสแกน</summary><div class="a"><p>รายการนั้นจะเปิด QR อีกไม่ได้ จดเลขรายการและเบอร์ลูกค้า แล้วแจ้งผู้จัดการให้เพิ่มแต้มในระบบสมาชิกเอง</p></div></details>
+  <details><summary>ลูกค้าไม่มีไลน์ / ไม่สะดวกสแกน</summary><div class="a"><p>ถ้าได้แต้ม: กด <b>ไว้ทีหลัง</b> ใส่เบอร์ไว้ (ถ้าลูกค้ายอม) ลูกค้ากลับมาสแกนที่เคาน์เตอร์ทีหลังได้ ถ้าได้ของ: มอบของได้ตามปกติ ไม่ต้องใช้ไลน์</p></div></details>
+  <details><summary>ขึ้น “เซสชันหมดอายุ” หรือกลับไปหน้าใส่ PIN</summary><div class="a"><p>ใส่ PIN ใหม่ได้เลย ข้อมูลที่บันทึกแล้วไม่หาย</p></div></details>
+  <details><summary>เน็ตหลุด กดแล้วขึ้น “ต่อฐานข้อมูลไม่ได้”</summary><div class="a"><p>ยังไม่ได้หมุน ไม่เสียสิทธิ์ เปิดเน็ต/ไวไฟใหม่ แล้วกดหมุนอีกครั้ง ถ้าวงล้อหมุนไปแล้ว ผลถูกบันทึกแล้ว ให้กด <b>รีเฟรช</b> ด้านบน</p></div></details>
+  <details><summary>ลูกค้าอยากหมุนใหม่ / ไม่ชอบรางวัล</summary><div class="a"><p>หมุนใหม่ไม่ได้ ทุกช่องมีโอกาสเท่ากันและระบบสุ่มจากเซิร์ฟเวอร์ ถ้าได้กลุ่มของรางวัล ลูกค้าเลือกชิ้นในกลุ่มนั้นได้</p>
+    <div class="say"><q>วงล้อสุ่มจากระบบกลางค่ะ หมุนซ้ำไม่ได้ แต่บิลหน้าครบ <span class="th">1,212</span> ก็ได้หมุนอีกนะคะ</q></div></div></details>
+  <details><summary>ลูกค้าบอกว่าหมุนออนไลน์มาแล้ว มีโค้ด W…</summary><div class="a"><p>ไปแท็บ <b>รับของออนไลน์</b> ค้นหาโค้ด ตรวจกับมือถือลูกค้า แล้วกด <b>มอบของแล้ว</b> ถ้าเป็นแต้ม ดูในแท็บ <b>แต้ม · QR LINE</b></p></div></details>
+  <details><summary>ของรางวัลหมดแล้ว แต่ในระบบยังเหลือ (หรือกลับกัน)</summary><div class="a"><p>แจ้งผู้จัดการให้แก้จำนวนในแท็บ <b>ของรางวัล</b> (ต้องใช้ PIN ผู้จัดการ)</p></div></details>
+</section>
+
+<!-- manager -->
+<section class="step" id="mgr">
+  <div class="step__h"><span class="n">M</span><div><h2>สำหรับผู้จัดการ</h2><p>ต้องใช้ PIN ผู้จัดการ</p></div></div>
+  <div class="card mgr">
+    <ol class="do">
+      <li><b>ของรางวัล:</b> แก้จำนวนที่เหลือ ซ่อนรายการ หรือเพิ่มของใหม่ แล้วกด “บันทึกจำนวน”</li>
+      <li><b>ตั้งค่า:</b> ยอดขั้นต่ำต่อบิล วันที่กิจกรรม และเปิด/ปิด “หมุนออนไลน์” (ถ้าให้พนักงานหมุนอย่างเดียว ให้<b>ปิด</b>)</li>
+      <li><b>Excel:</b> ดาวน์โหลดประวัติการหมุนและรายชื่อลูกค้า ทุกสิ้นวัน</li>
+      <li><b>ปิดร้าน:</b> เช็ก “แต้มรอสแกน LINE” เหลือ 0 และไม่มีรางวัลรอเลือก</li>
+      <li><b>เปลี่ยน PIN / เพิ่มพนักงาน:</b> ทำใน Supabase SQL Editor ด้วย <code>spin_admin_add_staff</code> (ดู supabase/README.md)</li>
+      <li><b>รูปสินค้า 3D:</b> หลังร้าน → สินค้า → แก้ไข → แพ็กเกจ 3D → อัปโหลดรูป → บันทึก (ถาม PIN ผู้จัดการครั้งเดียว)</li>
+    </ol>
+  </div>
+</section>
+
+<footer>คู่มือนี้ใช้รูปจากระบบจริง QR แต้มในรูปเป็นตัวอย่าง สแกนแล้วไม่ได้แต้ม<br>ALLABOUTPET · 12.12 SPIN &amp; WIN</footer>
+</main>
+<script type="module">
+/* fill in the real minimum spend from the shared settings (falls back to the printed ฿1,212) */
+import { store } from './js/spinStore.js';
+try { const b = await store.board(); const th = Number(b?.threshold); if (th > 0) document.querySelectorAll('.th').forEach(e => { e.textContent = (e.textContent.startsWith('฿') ? '฿' : '') + th.toLocaleString('th-TH'); }); } catch {}
+</script>
+</body>
+</html>
