@@ -15,6 +15,7 @@ import { mountDeskPage } from './deskPage.js';
 import { shopDoors, basket, basketTarget } from './door.js';
 import { sfx, setSound, soundOn } from './sfx.js';
 import { mountSpinPage } from './spinPage.js';
+import { lite, setLite } from './perf.js';
 
 export const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
@@ -41,7 +42,7 @@ export function setFlav(c) { document.documentElement.style.setProperty('--flav'
 
 /* ---------- smooth scroll ---------- */
 export let lenis = null;
-if (!RM && !TOUCH && window.Lenis) { lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true }); lenis.stop(); }
+if (!RM && !TOUCH && !lite() && window.Lenis) { lenis = new Lenis({ duration: 1.2, easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true }); lenis.stop(); }
 export const scrollY_ = () => lenis ? lenis.scroll : scrollY;
 export function scrollTo(y, opt = {}) { if (lenis) lenis.scrollTo(y, { duration: 1.4, ...opt }); else scrollTo_(y, opt.immediate); }
 function scrollTo_(y, imm) { window.scrollTo({ top: y, behavior: imm || RM ? 'instant' : 'smooth' }); }
@@ -190,19 +191,22 @@ export const settle = () => decoded($('#app')).then(() => new Promise(r => reque
    Everything that moves is transform-only, so the compositor runs it even while the main thread is busy mounting. */
 /* rush mode page change: new page mounts, then fades up in 160 ms */
 async function quick(color, mid) { await mid(); if (RM || first) return; sfx('tap'); $('#app').animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'ease-out' }); }
+/* page wipe: the first few play in full (with a "tap to skip" hint), after that a quicker version so browsing never drags */
+let wipes = 0;
 async function wipe(color, mid) {
   if (RM || first) return mid();
-  const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>`;
+  const full = wipes++ < 3, K = full ? 1 : .55;
+  const w = $('#wipe'); w.innerHTML = `<i class="wp wp--k"></i><i class="wp" style="background:${color}"><img src="img/mark.svg" alt=""></i>${full ? '<p class="pk__skip wp__skip">แตะเพื่อข้าม</p>' : ''}`;
   const [k, c] = w.children, IN = 'cubic-bezier(.7,0,.25,1)', OUT = 'cubic-bezier(.65,0,.3,1)';
   let skip = false; const fin = () => { skip = true; w.getAnimations({ subtree: true }).forEach(a => a.finish()); $('#app').getAnimations().forEach(a => a.finish()); }, off = onSkip(fin);
   sfx('cover');
-  k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, easing: IN, fill: 'forwards' });
-  await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420, delay: 70, easing: IN, fill: 'forwards' }).finished;
+  k.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420 * K, easing: IN, fill: 'forwards' });
+  await c.animate([{ transform: 'translateY(100%)' }, { transform: 'none' }], { duration: 420 * K, delay: 70 * K, easing: IN, fill: 'forwards' }).finished;
   await mid(); await settle(); // the new page lays out, decodes its first images and paints while covered
   const app = $('#app'); sfx('reveal');
-  app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620, easing: 'cubic-bezier(.2,.7,.2,1)' });
-  k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' });
-  const last = c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460, easing: OUT, fill: 'forwards' }); if (skip) fin();
+  app.animate([{ transform: 'translateY(60px)' }, { transform: 'none' }], { duration: 620 * K, easing: 'cubic-bezier(.2,.7,.2,1)' });
+  k.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460 * K, easing: OUT, fill: 'forwards' });
+  const last = c.animate([{ transform: 'none' }, { transform: 'translateY(-100%)' }], { duration: 460 * K, easing: OUT, fill: 'forwards' }); if (skip) fin();
   await last.finished; off(); w.innerHTML = '';
 }
 async function go() {
@@ -257,6 +261,11 @@ addEventListener('aap-auth', () => { const u = !!me(); if (u !== wasIn) sfx(u ? 
   b.onclick = () => { FAST = !FAST; try { localStorage.setItem('aap-fast', FAST ? '1' : '0'); } catch {} paint(); document.documentElement.classList.toggle('fast', FAST);
     toast(FAST ? 'โหมดรีบเปิดแล้ว: ข้ามฉากทั้งหมด เปลี่ยนหน้าทันที' : 'ปิดโหมดรีบแล้ว: กลับมาดูฉากเต็ม'); };
   document.documentElement.classList.toggle('fast', FAST); }
+/* smooth mode switch (js/perf.js): on by itself for weaker machines, the person can override it */
+{ const b = $('#liteBtn'), paint = () => { b.classList.toggle('on', lite()); b.setAttribute('aria-checked', lite()); }; paint();
+  addEventListener('aap-lite', () => { paint(); if (lite()) { lenis?.destroy(); lenis = null; } });
+  b.onclick = () => { setLite(!lite()); paint(); if (!lite() && !lenis && !RM && !TOUCH && window.Lenis) toast('ปิดโหมดลื่นแล้ว: รีเฟรชหน้าเพื่อให้เอฟเฟกต์เต็มกลับมาครบ');
+    else toast(lite() ? 'โหมดลื่นเปิดแล้ว: ลดเอฟเฟกต์หนัก เครื่องไม่กระตุก' : 'ปิดโหมดลื่นแล้ว: เอฟเฟกต์เต็ม'); }; }
 /* sound on/off */
 { const b = $('#sndBtn'); b.classList.toggle('off', !soundOn()); b.setAttribute('aria-pressed', soundOn()); b.setAttribute('aria-label', soundOn() ? 'ปิดเสียงเว็บ' : 'เปิดเสียงเว็บ'); b.onclick = () => setSound(!soundOn()); }
 

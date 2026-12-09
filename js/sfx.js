@@ -102,9 +102,27 @@ const S = {
   stamp: o => { tone(120, .12, { f1: 60, g: .32, t: o.t || 0 }); noise(.06, { f0: 1800, type: 'lowpass', g: .2, t: o.t || 0 }); },
   codeOk: () => { mar(659.25, 0, .13); mar(987.77, .08, .13); mar(1318.51, .16, .14); },
   soundOn: () => { mar(783.99, 0, .14); mar(1046.5, .07, .14); },
+  /* shop map filter */
+  mapOpen: () => { crinkle(0, 6, .09); noise(.3, { f0: 600, f1: 1900, q: .8, g: .1, t: .06, a: .12 }); crinkle(.24, 9, .08); noise(.05, { f0: 480, type: 'lowpass', g: .16, t: .2 }); noise(.05, { f0: 420, type: 'lowpass', g: .18, t: .44 }); }, // picked up, folds fall open
+  mapFold: () => { crinkle(0, 5, .08); noise(.26, { f0: 1700, f1: 600, q: .8, g: .09, a: .1 }); noise(.05, { f0: 450, type: 'lowpass', g: .16, t: .2 }); noise(.05, { f0: 380, type: 'lowpass', g: .18, t: .4 }); },
+  mapFlap: o => { const t = o.t || 0, k = o.i || 0; noise(.16, { f0: 1800 - k * 200, f1: 500, q: .7, g: .12, a: .05, t }); crinkle(t + .02, 4, .06); noise(.05, { f0: 420 - k * 30, type: 'lowpass', g: .2, t: t + .14 }); }, // one panel swings over and lands flat
+  coin: o => { const t = o.t || 0, f = 2500 + Math.random() * 600; tone(f, .3, { type: 'triangle', g: .05, t }); tone(f * 1.51, .2, { g: .03, t }); tone(f * 2.2, .1, { g: .02, t: t + .01 }); tick(4400, t, .035); },
+  cash: o => { for (let i = 0; i < 3; i++) noise(.06, { f0: 2800 + i * 400, q: 2, g: .07, t: i * .06 }); for (let i = 0; i < (o.n || 2); i++) S.coin({ t: .2 + i * .085 + Math.random() * .02 }); }, // notes flick, coins drop in
+  card: () => { noise(.24, { f0: 1400, f1: 4600, q: 1.2, g: .12, a: .09 }); mar(1046.5, .2, .1); mar(1567.98, .3, .12, .6); bell(3135.96, .34, .05, .9); }, // black card slides out, sparkle
+  bark: () => { const woof = (t, k) => { const T = ctx.currentTime + t, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), v = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(320 * k, T); o.frequency.linearRampToValueAtTime(470 * k, T + .03); o.frequency.exponentialRampToValueAtTime(180 * k, T + .14);
+      f.type = 'bandpass'; f.frequency.setValueAtTime(1150, T); f.frequency.exponentialRampToValueAtTime(600, T + .14); f.Q.value = 2.4;
+      env(v, T, .008, .2, .16); o.connect(f); f.connect(v); v.connect(out); o.start(T); o.stop(T + .18); noise(.05, { f0: 1500, q: 1, g: .05, t }); };
+    woof(0, 1); woof(.19, 1.06); },
+  meow: () => { const T = ctx.currentTime, d = .52, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), v = ctx.createGain(), l = ctx.createOscillator(), lg = ctx.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(470, T); o.frequency.linearRampToValueAtTime(780, T + .16); o.frequency.linearRampToValueAtTime(700, T + .3); o.frequency.exponentialRampToValueAtTime(400, T + d);
+    l.frequency.value = 7; lg.gain.value = 14; l.connect(lg); lg.connect(o.frequency);
+    f.type = 'bandpass'; f.frequency.setValueAtTime(800, T); f.frequency.linearRampToValueAtTime(1900, T + .16); f.frequency.exponentialRampToValueAtTime(900, T + d); f.Q.value = 3;
+    env(v, T, .07, .13, d); o.connect(f); f.connect(v); v.connect(out); o.start(T); l.start(T); o.stop(T + d + .02); l.stop(T + d + .02); },
+  pin: () => { tone(1100, .07, { f1: 420, g: .1 }); tone(240, .09, { f1: 130, g: .2, t: .08 }); noise(.03, { f0: 2000, q: 2, g: .08, t: .08 }); mar(1318.51, .14, .07, .25); }, // pin drops and sticks
 };
 /* minimum gap between repeats of the same sound (ms), so fast scrolling or dragging never machine-guns */
-const GAP = { bkdrop: 0, shelf: 0, fly: 0, stepTick: 0, flapOpen: 0, hover: 50, slide: 40, kibble: 30, step: 60, boing: 90, error: 300, toast: 150, tap: 40, spin: 200, flap: 0 };
+const GAP = { mapFlap: 0, coin: 0, cash: 120, bark: 250, meow: 300, bkdrop: 0, shelf: 0, fly: 0, stepTick: 0, flapOpen: 0, hover: 50, slide: 40, kibble: 30, step: 60, boing: 90, error: 300, toast: 150, tap: 40, spin: 200, flap: 0 };
 
 export function sfx(name, o = {}) {
   if (!on || !ctx || ctx.state !== 'running' || !S[name]) return;
