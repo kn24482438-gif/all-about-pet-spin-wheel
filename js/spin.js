@@ -42,7 +42,8 @@ export const DEFAULTS = {
   records: [], adjustments: [], pending: null,
 };
 export const BRANCH_IDS = Object.keys(DEFAULTS.branches);
-export const ids = d => Object.keys(d.branches || {});
+/* branch order: the event's own order first (Supabase returns branches keyed alphabetically), then any others */
+export const ids = d => Object.keys(d.branches || {}).sort((a, b) => ((BRANCH_IDS.indexOf(a) + 1) || 99) - ((BRANCH_IDS.indexOf(b) + 1) || 99));
 const clone = x => JSON.parse(JSON.stringify(x));
 
 /* ---------- storage ---------- */
