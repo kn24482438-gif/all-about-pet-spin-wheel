@@ -1,0 +1,154 @@
+/* ---------- 12.12 data layer. One set of async calls for the customer page and the staff desk.
+   cloud: Supabase RPCs from supabase/migrations/…_spin1212.sql (random pick, one spin per phone, stock and QR on the server)
+   local: this browser's localStorage, same rules, same record shape. Picked by spinConfig.js (empty key = local). ---------- */
+import { SUPABASE, LOCAL_QR } from './spinConfig.js';
+import { TIERS, load, save, slots, inStock, pick, usedBill, webCode } from './spin.js';
+
+export const cloud = !!(SUPABASE.url && SUPABASE.key);
+const TK = 'aap-spin-token';
+const phoneOf = p => String(p || '').replace(/\D/g, '') || null;
+
+/* ---------- cloud ---------- */
+async function rpc(fn, args = {}) {
+  let res;
+  try {
+    res = await fetch(`${SUPABASE.url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE.key, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+  } catch { throw new Error('ต่อฐานข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่'); }
+  const body = await res.json().catch(() => null);
+  if (!res.ok) {
+    const e = new Error(body?.message || `ฐานข้อมูลตอบกลับผิดพลาด (${res.status})`);
+    if (body?.code === '28000') { e.auth = true; try { sessionStorage.removeItem(TK); } catch {} }
+    throw e;
+  }
+  return body;
+}
+const token = () => { try { return JSON.parse(sessionStorage.getItem(TK) || 'null'); } catch { return null; } };
+const tk = () => { const t = token(); if (!t) { const e = new Error('ใส่ PIN พนักงานก่อน'); e.auth = true; throw e; } return t.token; };
+
+/* ---------- local helpers ---------- */
+const findRec = (d, id) => { const r = d.records.find(x => x.id === id); if (!r) throw new Error('ไม่พบรายการนี้'); return r; };
+const touchCustomer = (d, phone, name) => {
+  if (!phone) return; d.customers = d.customers || {};
+  const c = d.customers[phone] || (d.customers[phone] = { phone, name: null, first: Date.now() });
+  c.last = Date.now(); if (name) c.name = name;
+};
+const customersOf = d => Object.values(d.customers || {});
+function localChoose(d, r, item, stAfter) {
+  if (r.st !== 'choose') throw new Error('สิทธิ์นี้เลือกของไปแล้ว');
+  if (!inStock(d, r.b, r.slot).length) { Object.assign(r, { slot: 'p1', pts: 1, st: 'pts' }); return r; }
+  const x = inStock(d, r.b, r.slot).find(y => y.id === item);
+  if (!x) throw new Error('ของชิ้นนี้เพิ่งหมด เลือกชิ้นอื่นนะ');
+  x.remaining--; Object.assign(r, { st: stAfter, item: x.id, itemName: x.name, emoji: x.emoji });
+  return r;
+}
+const spinOut = (d, b) => { const sl = slots(d, b), i = pick(sl.length), t = sl[i]; return { sl, i, t, gift: !!TIERS[t].gift }; };
+const persist = d => { if (!save(d)) throw new Error('บันทึกไม่สำเร็จ พื้นที่ในเบราว์เซอร์อาจเต็ม'); };
+
+/* =========================================================================================================== */
+export const store = {
+  cloud,
+
+  /* the prize board for customers: { threshold, date, webOpen, branches } */
+  async board() { return cloud ? rpc('spin_public') : { ...load(), records: [] }; },
+
+  /* ---------- customers (website account = phone number) ---------- */
+  async webMine(phone) {
+    const p = phoneOf(phone); if (!p) return null;
+    if (cloud) return rpc('spin_web_mine', { p_phone: p });
+    return load().records.find(r => r.src === 'web' && phoneOf(r.acct) === p) || null;
+  },
+  /* → { record, slots, index }: the wheel turns to `index` of `slots` */
+  async webSpin({ phone, name, b }) {
+    if (cloud) return rpc('spin_web_spin', { p_phone: phoneOf(phone), p_name: name || null, p_branch: b });
+    const d = load(), p = phoneOf(phone);
+    if (d.webOpen === false) throw new Error('ปิดรับการหมุนออนไลน์แล้ว');
+    if (d.records.some(r => r.src === 'web' && phoneOf(r.acct) === p)) throw new Error('บัญชีนี้ใช้สิทธิ์หมุนแล้ว');
+    const { sl, i, t, gift } = spinOut(d, b);
+    const r = { id: 'w' + Date.now().toString(36), at: Date.now(), src: 'web', real: true, acct: p, name: name || null, b, bill: webCode(), amount: null, staff: `ออนไลน์ · ${name || p}`, slot: t, qrViews: 0 };
+    if (gift) r.st = 'choose'; else { r.pts = TIERS[t].pts; r.st = 'pts'; }
+    d.records.push(r); touchCustomer(d, p, name); persist(d);
+    return { record: r, slots: sl, index: i };
+  },
+  async webChoose({ phone, code, item }) {
+    if (cloud) return rpc('spin_web_choose', { p_phone: phoneOf(phone), p_code: code, p_item: item });
+    const d = load(), r = d.records.find(x => x.src === 'web' && phoneOf(x.acct) === phoneOf(phone) && x.bill === code);
+    if (!r) throw new Error('ไม่พบสิทธิ์ของบัญชีนี้');
+    localChoose(d, r, item, 'won'); persist(d); return r;
+  },
+
+  /* ---------- staff ---------- */
+  session: () => cloud ? token() : { name: null, role: 'manager', branch: null },
+  async login(pin) {
+    const r = await rpc('spin_staff_login', { p_pin: String(pin || '') });
+    if (r?.error) throw new Error(r.error);
+    try { sessionStorage.setItem(TK, JSON.stringify(r)); } catch {}
+    return r;
+  },
+  async logout() { const t = token(); try { sessionStorage.removeItem(TK); } catch {} if (cloud && t) await rpc('spin_staff_logout', { p_token: t.token }).catch(() => {}); },
+
+  /* everything the desk shows: board (hidden items too) + records + customers */
+  async desk() {
+    if (cloud) return rpc('spin_desk_state', { p_token: tk() });
+    const d = load(); return { ...d, customers: customersOf(d) };
+  },
+  async deskSpin({ b, bill, amount, staff, phone, name }) {
+    if (cloud) return rpc('spin_desk_spin', { p_token: tk(), p_branch: b, p_bill: bill, p_amount: amount, p_staff: staff, p_phone: phoneOf(phone), p_name: name || null });
+    const d = load(), p = phoneOf(phone);
+    if (!String(bill || '').trim()) throw new Error('กรอกเลขที่ใบเสร็จ');
+    if (p && !/^0\d{8,9}$/.test(p)) throw new Error('เบอร์ลูกค้าไม่ถูกต้อง');
+    if (!(amount >= d.threshold)) throw new Error(`ยอดซื้อยังไม่ถึงขั้นต่ำ ฿${Number(d.threshold).toLocaleString('th-TH')}`);
+    const u = usedBill(d, bill); if (u && u.src !== 'web') throw new Error(`ใบเสร็จ ${bill} ใช้สิทธิ์แล้ว`);
+    if (d.records.some(r => r.src !== 'web' && r.b === b && r.st === 'choose')) throw new Error('มีรางวัลรอลูกค้าเลือกอยู่ เลือกให้เสร็จก่อน');
+    const { sl, i, t, gift } = spinOut(d, b);
+    const r = { id: 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), at: Date.now(), src: 'desk', real: true, b, bill: String(bill).trim().toUpperCase().replace(/\s+/g, ''), amount, staff, acct: p, name: name || null, slot: t, qrViews: 0 };
+    if (gift) r.st = 'choose'; else { r.pts = TIERS[t].pts; r.st = 'pts'; }
+    d.records.push(r); touchCustomer(d, p, name); persist(d);
+    return { record: r, slots: sl, index: i };
+  },
+  async deskChoose({ id, item, by }) {
+    if (cloud) return rpc('spin_desk_choose', { p_token: tk(), p_id: id, p_item: item });
+    const d = load(), r = findRec(d, id); localChoose(d, r, item, 'done');
+    if (r.st === 'done') Object.assign(r, { givenAt: Date.now(), givenBy: by }); persist(d); return r;
+  },
+  /* → { url, pts, views, record } */
+  async pointsQr(id) {
+    if (cloud) return rpc('spin_points_qr', { p_token: tk(), p_id: id });
+    const d = load(), r = findRec(d, id);
+    if (r.st !== 'pts' || !r.pts) throw new Error('รายการนี้ให้แต้มไปแล้ว หรือไม่ใช่รางวัลแต้ม');
+    const url = LOCAL_QR[r.pts]; if (!url) throw new Error(`ยังไม่ได้ตั้งค่า QR สำหรับ ${r.pts} แต้ม`);
+    r.qrViews = (r.qrViews || 0) + 1; r.qrAt = Date.now(); persist(d);
+    return { url, pts: r.pts, views: r.qrViews, record: r };
+  },
+  async pointsDone(id, by) {
+    if (cloud) return rpc('spin_points_done', { p_token: tk(), p_id: id });
+    const d = load(), r = findRec(d, id); if (r.st !== 'pts') throw new Error('รายการนี้ให้แต้มไปแล้ว');
+    Object.assign(r, { st: 'pts-ok', okAt: Date.now(), okBy: by }); persist(d); return r;
+  },
+  async give(id, by) {
+    if (cloud) return rpc('spin_give', { p_token: tk(), p_id: id });
+    const d = load(), r = findRec(d, id); if (r.st !== 'won') throw new Error('รายการนี้มอบของไปแล้ว');
+    Object.assign(r, { st: 'done', givenAt: Date.now(), givenBy: by }); persist(d); return r;
+  },
+
+  /* ---------- managers ---------- */
+  async setStock(b, changes, by) {
+    if (cloud) return rpc('spin_set_stock', { p_token: tk(), p_branch: b, p_changes: changes });
+    const d = load(); let n = 0;
+    for (const c of changes) { const x = d.branches[b]?.items.find(y => y.id === c.id); if (!x) continue;
+      d.adjustments.push({ at: Date.now(), b, id: x.id, from: x.remaining, to: c.remaining, by }); x.remaining = c.remaining; x.original = Math.max(x.original, c.remaining); n++; }
+    persist(d); return n;
+  },
+  async hidePrize(b, id, by) {
+    if (cloud) return rpc('spin_hide_prize', { p_token: tk(), p_branch: b, p_id: id });
+    const d = load(), x = d.branches[b]?.items.find(y => y.id === id); if (!x) return;
+    x.archived = true; d.adjustments.push({ at: Date.now(), b, id, hide: true, by }); persist(d);
+  },
+  async addPrize(b, { name, emoji, tier, qty }) {
+    if (cloud) return rpc('spin_add_prize', { p_token: tk(), p_branch: b, p_name: name, p_emoji: emoji, p_tier: tier, p_qty: qty });
+    const d = load(); d.branches[b].items.push({ id: 'x' + Date.now().toString(36), name, emoji: emoji || '🎁', tier, original: qty, remaining: qty }); persist(d);
+  },
+  async setSettings({ threshold, date, webOpen }) {
+    if (cloud) return rpc('spin_set_settings', { p_token: tk(), p_threshold: threshold, p_date: date, p_web_open: webOpen });
+    const d = load(); Object.assign(d, { threshold, date, webOpen }); persist(d);
+  },
+};

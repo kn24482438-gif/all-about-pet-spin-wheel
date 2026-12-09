@@ -10,3 +10,6 @@ ALLABOUTPET website with the 12.12 Spin & Win built in. Static site: no build st
 Front-end demo: accounts, spins and stock live in the browser's localStorage on each device; nothing syncs between devices or branches yet.
 
 Run locally: `python3 -m http.server` in this folder, then open http://localhost:8000/#1212
+
+## Supabase (12.12 wheel)
+See `supabase/README.md`: run the SQL once in the Supabase SQL Editor, then put the **publishable** key in `js/spinConfig.js`. Empty key = data stays in the browser.
