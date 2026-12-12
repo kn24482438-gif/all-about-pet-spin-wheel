@@ -1,7 +1,9 @@
 const origin = 'https://allaboutpet.co.th';
 const hex = bytes => Array.from(bytes, n => n.toString(16).padStart(2, '0')).join('');
 const storeKey = 'shop-customer-session';
-let staffSession;
+const staffKey = 'shop-staff-session';
+let staffSession = JSON.parse(sessionStorage.getItem(staffKey) || 'null');
+let stopFeed;
 let member;
 let expiry;
 export const currentMember = () => Date.now() < expiry ? member : null;
@@ -9,7 +11,11 @@ export function leaveShop() {
   sessionStorage.removeItem(storeKey);
   member = null;
 }
-export function leaveStaff() { staffSession = null; }
+export function leaveStaff() {
+  stopFeed?.();
+  staffSession = null;
+  sessionStorage.removeItem(staffKey);
+}
 
 export async function connect(scope) {
   const verifier = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -28,6 +34,28 @@ async function read(access) {
   return response.json();
 }
 
+export async function loginHere(login,password) {
+  const verifier = hex(crypto.getRandomValues(new Uint8Array(32)));
+  const digest = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
+  const response = await fetch(origin+'/api/shop-link/',{
+    method:'POST', credentials:'omit', cache:'no-store',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action:'login',login,password,challenge:hex(new Uint8Array(digest))}),
+    signal:AbortSignal.timeout(20000)
+  }).catch(() => null);
+  if (response?.status === 401) throw Error('ชื่อผู้ใช้ เบอร์โทร หรือรหัสผ่านไม่ถูกต้อง');
+  if (response?.status === 429) throw Error('ลองเข้าสู่ระบบหลายครั้ง กรุณารอสักครู่');
+  if (!response?.ok) throw Error('ติดต่อระบบสมาชิกไม่ได้ กรุณาลองอีกครั้ง');
+  const {ticket} = await response.json();
+  const access = {ticket,verifier};
+  const data = await read(access);
+  if (!data.member) throw Error('ตรวจสอบบัญชีไม่สำเร็จ');
+  sessionStorage.setItem(storeKey,JSON.stringify(access));
+  localStorage.removeItem('aap-me');
+  member = data.member;
+  expiry = data.expires;
+}
+
 async function resume() {
   const ticket = new URLSearchParams(location.hash.slice(1)).get('shop-ticket');
   if (ticket) {
@@ -38,6 +66,7 @@ async function resume() {
     const access = {ticket, verifier:pending.verifier};
     if (pending.scope === 'staff') {
       staffSession = access;
+      sessionStorage.setItem(staffKey,JSON.stringify(access));
       history.replaceState(null,'','#admin-customers');
     } else {
       const data = await read(access);
@@ -61,77 +90,136 @@ try { await resume(); } catch {
 }
 
 export function memberPanel(root) {
-  root.innerHTML = `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-    <h2>สมาชิกเว็บหลัก</h2><button class="abtn" data-connect>ยืนยันสิทธิ์พนักงาน</button>
+  stopFeed?.();
+  root.innerHTML = `<style>
+    #shopMembers .member-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:16px 0}
+    #shopMembers .member-grid button {border:2px solid black;padding:10px;text-align:left;font:inherit;cursor:pointer}
+    #shopMembers .member-grid b {display:block;font-size:1.55rem}
+    #shopMembers .member-table {background:white;border:2px solid black;max-height:460px;overflow:auto;margin:12px 0}
+    #shopMembers table {width:100%;min-width:670px;table-layout:auto;border-collapse:collapse;text-align:left}
+    #shopMembers th {position:sticky;top:0;background:black;color:white}
+    #shopMembers td,#shopMembers th {padding:12px;white-space:nowrap;text-align:left;border-bottom:1px solid #ddd}
+    #shopMembers td:first-child {font-weight:700}
+    #shopMembers tr:nth-child(even){background:#faf8f3}
+  </style>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+    <h2>สมาชิก</h2>
     <a class="abtn" href="https://allaboutpet.co.th/admin/members/" target="_blank" rel="noopener">จัดการสมาชิกและคะแนน ↗</a>
-    </div><p role="status"></p><div data-list hidden>
-    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0" data-counts></div>
-    <div class="ofil"><input type="search" placeholder="ค้นหาชื่อหรือเบอร์สมาชิก" aria-label="ค้นหาสมาชิก">
-    <button class="abtn" data-refresh>รีเฟรช</button></div><ul class="cul"></ul></div>`;
+  </div>
+  <p role="status">กำลังเชื่อมข้อมูลสมาชิก…</p>
+  <div class="member-grid" data-counts></div>
+  <div data-list hidden><div class="ofil"><input type="search" placeholder="ค้นหาชื่อหรือเบอร์สมาชิก" aria-label="ค้นหาสมาชิก">
+    <button class="abtn" data-refresh>รีเฟรช</button></div>
+    <div class="member-table"><table><thead><tr><th>ชื่อสมาชิก</th><th>โทรศัพท์</th><th>ช่องทาง</th><th>วันและเวลาสมัคร</th><th>คะแนน</th></tr></thead><tbody></tbody></table></div>
+  </div>`;
   const $ = q => root.querySelector(q);
-  const login = $('[data-connect]'), status = $('[role=status]'), list = $('[data-list]');
-  login.onclick = () => connect('staff');
-  if (!staffSession) {
-    status.textContent = 'ใช้บัญชีพนักงานเว็บหลักที่มีสิทธิ์ดูสมาชิก';
-    return;
-  }
+  const status = $('[role=status]'), list = $('[data-list]');
   const access = staffSession;
-  const labels = {all:'สมาชิกจริง',line:'LINE',google:'Google',form:'กรอกฟอร์ม',other:'อื่น ๆ',test:'สมาชิกทดลอง'};
-  const colors = ['#ffce50','#a2efb4','#b0d9ff','#d7bcff','#eee','#ffb4a0'];
-  let filter = 'all', data, loading = false;
+  const labels = {all:'สมาชิกจริงทั้งหมด',line:'LINE',google:'Google',form:'กรอกแบบฟอร์ม',other:'อื่น ๆ',test:'สมาชิกทดลอง'};
+  const colors = ['#ffdbe5','#b8f4c9','#c4e1ff','#e3d0ff','#eee','#ffe7a3'];
+  let filter = 'all', data, controller, retry;
   function render() {
     const counts = $('[data-counts]');
     counts.replaceChildren();
     Object.keys(labels).forEach((key,i) => {
       const btn = document.createElement('button');
-      btn.className = 'abtn';
       btn.style.background = colors[i];
       btn.style.color = 'black';
+      btn.disabled = !data;
       btn.setAttribute('aria-pressed',String(filter === key));
       if (filter === key) btn.style.boxShadow = '3px 3px black';
-      const count = key === 'all' ? data.rows.length-data.counts.test : data.counts[key];
-      btn.textContent = labels[key]+' '+count;
+      btn.textContent = labels[key];
+      const total = document.createElement('b');
+      total.textContent = data ? (key === 'all' ? data.rows.length-data.counts.test : data.counts[key]) : '—';
+      btn.append(total);
       btn.onclick = () => { filter = key; render(); };
       counts.append(btn);
     });
+    list.hidden = !data;
+    const tbody = $('tbody');
+    tbody.replaceChildren();
+    if (!data) return;
     const query = $('input').value.trim().toLowerCase();
-    const rows = data.rows.filter(r => (filter === 'all' ? r.channel !== 'test' : r.channel === filter)
-      && (r.name+' '+r.phone).toLowerCase().includes(query));
-    const ul = $('ul');
-    ul.replaceChildren();
-    if (!rows.length) ul.textContent = 'ไม่พบสมาชิก';
-    for (const row of rows) {
-      const li = document.createElement('li');
-      const name = document.createElement('span');
-      name.className = 'cul__n';
-      name.textContent = row.name || 'ไม่ระบุชื่อ';
-      const info = document.createElement('small');
-      info.textContent = [row.phone,labels[row.channel],row.joined,row.points+' คะแนน'].filter(Boolean).join(' · ');
-      name.append(info);
-      li.append(name);
-      ul.append(li);
+    for (const r of data.rows) {
+      if (filter === 'all' ? r.channel === 'test' : r.channel !== filter) continue;
+      if (!(r.name+' '+r.phone).toLowerCase().includes(query)) continue;
+      const tr = tbody.insertRow();
+      for (const value of [r.name || '—',r.phone || '—',labels[r.channel],r.joined || '—',r.points]) {
+        tr.insertCell().textContent = value;
+      }
+    }
+    if (!tbody.rows.length) {
+      const cell = tbody.insertRow().insertCell();
+      cell.colSpan = 5;
+      cell.textContent = 'ไม่พบสมาชิก';
     }
   }
-  async function update() {
-    if (!root.isConnected || access !== staffSession) return clearInterval(timer);
-    if (loading || document.hidden) return;
-    loading = true;
-    try {
-      data = await read(access);
-      if (!root.isConnected || access !== staffSession || !data.rows) return;
-      login.hidden = true;
-      list.hidden = false;
-      status.textContent = 'อัปเดตเมื่อ '+new Date().toLocaleTimeString('th-TH');
-      render();
-    } catch {
-      list.hidden = true;
-      $('ul').replaceChildren();
-      login.hidden = false;
-      status.textContent = 'โหลดสมาชิกไม่ได้ กรุณายืนยันสิทธิ์อีกครั้ง';
-      clearInterval(timer);
-    } finally { loading = false; }
+  render();
+  function signedOut() {
+    status.textContent = 'ต้องใช้บัญชีพนักงานที่มีสิทธิ์อ่านสมาชิก ';
+    const link = document.createElement('a');
+    link.href = '#admin-customers';
+    link.textContent = 'เข้าสู่ระบบพนักงาน';
+    link.onclick = e => { e.preventDefault(); connect('staff'); };
+    status.append(link);
   }
-  const timer = setInterval(update,30000);
+  if (!access) {
+    if (!sessionStorage.getItem('shop-staff-attempt')) {
+      sessionStorage.setItem('shop-staff-attempt','1');
+      connect('staff');
+    } else signedOut();
+    return;
+  }
+  const observer = new MutationObserver(() => { if (!root.isConnected) stop(); });
+  observer.observe(document.body,{childList:true,subtree:true});
+  function stop() {
+    observer.disconnect();
+    clearTimeout(retry);
+    controller?.abort();
+    if (stopFeed === stop) stopFeed = null;
+  }
+  stopFeed = stop;
+  async function update() {
+    clearTimeout(retry);
+    controller?.abort();
+    controller = new AbortController();
+    const {signal} = controller;
+    try {
+      const response = await fetch(origin+'/api/shop-link/', {
+        method:'POST',credentials:'omit',cache:'no-store',signal,
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({...access,live:true})
+      });
+      if (signal.aborted) return;
+      if (response.status === 401 || response.status === 403) {
+        leaveStaff();
+        data = null;
+        render();
+        signedOut();
+        return;
+      }
+      if (!response.ok) throw Error();
+      const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = '';
+      while (!signal.aborted) {
+        const {done,value} = await reader.read();
+        if (done || signal.aborted) break;
+        const lines = (buffer+value).split('\n');
+        buffer = lines.pop();
+        for (const line of lines) {
+          if (!line) continue;
+          data = JSON.parse(line);
+          status.textContent = 'เชื่อมต่อแล้ว · อัปเดตล่าสุด '+new Date().toLocaleTimeString('th-TH');
+          render();
+        }
+      }
+    } catch {
+      if (signal.aborted) return;
+      data = null;
+      render();
+      status.textContent = 'กำลังเชื่อมต่อใหม่…';
+    }
+    if (!signal.aborted) retry = setTimeout(update,2000);
+  }
   $('input').oninput = render;
   $('[data-refresh]').onclick = update;
   update();
