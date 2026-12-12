@@ -1,0 +1,117 @@
+name: Check admin layout
+on:
+  push:
+    branches: [codex/tidy-admin-layout]
+    paths: [.github/workflows/check-admin-layout.yml]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Adjust shared admin layout
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('app.css')
+          css = p.read_text()
+          def change(old, new):
+              global css
+              assert css.count(old) == 1, old
+              css = css.replace(old, new, 1)
+
+          # The public wheel and the staff checkbox labels both use .sw.
+          change('.sw{display:block;width:100%;height:auto;overflow:visible}', 'svg.sw{display:block;width:100%;height:auto;overflow:visible}')
+          change('.sw text{text-anchor:middle;dominant-baseline:middle}', 'svg.sw text{text-anchor:middle;dominant-baseline:middle}')
+          change('.sw span{position:relative;width:44px;', '.sw>span{flex:none;position:relative;width:44px;')
+          change('.sw{display:inline-flex;align-items:center;', '.sw{display:inline-flex;position:relative;max-width:100%;align-items:center;')
+          change('.adm__demo b{padding:', '.adm__demo b{flex:none;padding:')
+          change('.adm__nav{position:sticky;top:63px;align-self:start;height:calc(100svh - 63px);', '.adm__nav{position:sticky;top:63px;align-self:start;height:calc(100svh - 63px);overflow:auto;')
+          change('.adm__nav a svg{', '.adm__nav a{flex-shrink:0}\n.adm__nav a svg{')
+          change('.abtn svg{width:20px;height:20px}', '.abtn svg{flex:none;width:20px;height:20px}')
+          change('.pdl__ft{display:flex;align-items:', '.pdl__ft{display:flex;flex-wrap:wrap;align-items:')
+          change('.pcl__ft{display:flex;align-items:', '.pcl__ft{display:flex;flex-wrap:wrap;align-items:')
+          change('.tml{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));', '.tml{list-style:none;margin:0 0 24px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));')
+          change('.adr__p{position:absolute;right:0;top:0;bottom:0;width:min(480px,100%);display:grid;grid-template-rows:auto 1fr auto;', '.adr__p{position:absolute;right:0;top:0;bottom:0;width:min(480px,100%);display:grid;grid-template-rows:auto minmax(0,1fr) auto;')
+          change('.adr__hd div{margin-right:auto}', '.adr__hd div{min-width:0;margin-right:auto;overflow-wrap:anywhere}')
+          change('.adr__x{width:44px;', '.adr__x{flex:none;width:44px;')
+          change('.adr__ft{display:grid;gap:10px;', '.adr__ft{display:grid;gap:10px;max-height:38svh;overflow-y:auto;')
+          change('.cal__x{width:42px;', '.cal__x{flex:none;width:42px;')
+          change('.cal__months{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));', '.cal__months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));')
+          change('@media (max-width:900px){.adm__nav a{min-width:52px}}', '@media (max-width:900px){.adm__nav a{flex:1 0 68px}.adm__main{padding-bottom:calc(96px + env(safe-area-inset-bottom, 0px))}}')
+          change('@media (max-width:560px){.adm__main{padding:16px 14px 90px}', '@media (max-width:560px){.adm__main{padding:16px 14px calc(90px + env(safe-area-inset-bottom, 0px))}')
+          change('@media (min-width:861px){.acard .orow{grid-template-columns:130px 130px minmax(0,1fr) 100px 110px 14px}}', '''@media (min-width:861px){
+            .acard .orows__hd,.acard .orow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,.75fr) minmax(0,1fr) 14px}
+            .acard .orow__no,.acard .orow__d,.acard .orow__t{min-width:0;overflow-wrap:anywhere}
+          }
+          @media (min-width:901px) and (max-width:1080px){
+            .adm__main .orows__hd,.adm__main .orow{grid-template-columns:minmax(0,1fr) minmax(0,.9fr) minmax(0,1.5fr) minmax(0,.75fr) minmax(0,1fr) 14px}
+            .adm__main .orow__no,.adm__main .orow__d,.adm__main .orow__t{min-width:0;overflow-wrap:anywhere}
+          }''')
+          p.write_text(css)
+          PY
+          git diff --check
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify switch, drawer and navigation in Chromium
+        run: |
+          export SHOP_CSS="$PWD/app.css"
+          cd "$RUNNER_TEMP"
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFile } from 'node:fs/promises';
+          import { chromium } from 'playwright';
+
+          const css = await readFile(process.env.SHOP_CSS, 'utf8');
+          const sw = '<label class="sw"><input type="checkbox"><span></span>แสดงข้อมูลตัวอย่าง</label>';
+          const tabs = ['ภาพรวม','ออเดอร์','สินค้า','สต็อก','ลูกค้า','โปรโมชั่น','วงล้อ 12.12','รายงาน','ทีมงาน'];
+          const shell = `<section class="adm"><header class="adm__top"><span class="adm__logo"><b>STAFF</b></span><button class="adm__out">ออกจากระบบ</button></header><nav class="adm__nav">${tabs.map(t=>`<a href="#"><span>${t}</span></a>`).join('')}</nav><main class="adm__main"><div class="adm__demo"><b>ข้อมูลตัวอย่าง</b> รวมออเดอร์ตัวอย่างประมาณ 120 วัน ${sw}</div><div class="pdl__ft">${sw}<button class="abtn sm">แก้ไข</button></div><div class="pcl__ft">${sw}<button class="abtn sm">แก้ไข</button></div><svg class="sw" viewBox="0 0 10 10"><text x="5" y="5">12</text></svg></main></section>`;
+          const drawer = '<div class="adr on"><section class="adr__p"><header class="adr__hd"><div><h2>รายละเอียดรายการสมมุติ</h2></div><button class="adr__x">×</button></header><div class="adr__bd"><div style="height:600px">รายละเอียด</div></div><footer class="adr__ft"><button class="abtn">บันทึก</button></footer></section></div>';
+          const browser = await chromium.launch();
+          try {
+            for (const [width,height] of [[320,670],[390,844],[820,680],[960,540],[1349,646]]) {
+              const page = await browser.newPage({ viewport: {width,height} });
+              await page.setContent('<style>'+css+'</style>'+shell);
+              for (const label of await page.locator('label.sw').all()) {
+                const box = await label.evaluate(el=>{
+                  const span = el.querySelector('span').getBoundingClientRect();
+                  const range = document.createRange();
+                  range.selectNode(el.lastChild);
+                  const words = range.getBoundingClientRect();
+                  return {display:getComputedStyle(el).display, width:span.width, spanRight:span.right, wordsLeft:words.left};
+                });
+                assert.equal(box.display,'inline-flex');
+                assert.equal(box.width,44);
+                assert.ok(box.wordsLeft >= box.spanRight + 5, JSON.stringify({width,box}));
+              }
+              await page.locator('.adm__demo label').click();
+              assert.equal(await page.locator('.adm__demo input').isChecked(),true);
+              assert.equal(await page.locator('svg.sw').evaluate(el=>getComputedStyle(el).display),'block');
+              const nav=await page.locator('.adm__nav').evaluate(el=>({overflowX:getComputedStyle(el).overflowX,scroll:el.scrollWidth,width:el.clientWidth}));
+              assert.equal(nav.overflowX,'auto');
+              if(width===320) assert.ok(nav.scroll>nav.width);
+              await page.setContent('<style>'+css+'</style>'+drawer);
+              const panel=await page.locator('.adr__p').boundingBox();
+              const footer=await page.locator('.adr__ft').boundingBox();
+              const body=await page.locator('.adr__bd').boundingBox();
+              assert.ok(panel.x >= 0 && footer.y+footer.height <= height+1);
+              assert.ok(body.y+body.height <= footer.y+1 && body.height > 0);
+              assert.equal(await page.locator('.adr__bd').evaluate(e=>e.scrollHeight>e.clientHeight),true);
+              await page.close();
+            }
+          } finally {await browser.close()}
+          console.log('Admin layout checks passed at five viewport sizes');
+          JS
+      - name: Commit verified stylesheet
+        run: |
+          git rm .github/workflows/check-admin-layout.yml
+          git add app.css
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Fix overlapping staff switches and admin layout'
+          git push origin HEAD:refs/heads/codex/tidy-admin-layout
