@@ -47,6 +47,7 @@ jobs:
           change('@media (max-width:560px){.adm__main{padding:16px 14px 90px}', '@media (max-width:560px){.adm__main{padding:16px 14px calc(90px + env(safe-area-inset-bottom, 0px))}')
           change('@media (min-width:861px){.acard .orow{grid-template-columns:130px 130px minmax(0,1fr) 100px 110px 14px}}', '''@media (min-width:861px){
             .acard .orows__hd,.acard .orow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr) minmax(0,.75fr) minmax(0,1fr) 14px}
+            .acard .orows__hd{padding-inline:4px}
             .acard .orow__no,.acard .orow__d,.acard .orow__t{min-width:0;overflow-wrap:anywhere}
           }
           @media (min-width:901px) and (max-width:1080px){
