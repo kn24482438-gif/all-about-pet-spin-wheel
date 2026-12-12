@@ -293,13 +293,28 @@ export function mountHome(app, withIntro) {
   function fitRain() { const c = document.createElement('canvas').getContext('2d'); c.font = '400 200px Anton';
     rwords.forEach(sv => { const w = c.measureText(sv.querySelector('text').textContent).width, H = 175; sv.setAttribute('viewBox', `0 0 ${w.toFixed(0)} ${H}`); sv.dataset.w = w; sv.querySelectorAll('text').forEach(t => { t.setAttribute('y', 168); t.setAttribute('font-size', 200); }); }); }
   fitRain();
-  const pile = new Pile($('#pile'), ['bone', 'drum', 'fish', 'kibble', 'bone', 'berry']);
-  let lastSpawn = 0, rainActive = false, lastTouchY = null, lastScroll = scrollY_(), autoRain = 0;
+  const pileCanvas = $('#pile');
+  const pile = new Pile(pileCanvas, ['bone', 'drum', 'fish', 'kibble', 'bone', 'berry'], TOUCH);
+  let rainActive = false, lastTouchY = null, lastScroll = scrollY_(), autoRain = 0;
   const rainPin = $('#rainPin');
-  rainPin.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const now = performance.now(); if (now - lastSpawn > 70) { lastSpawn = now; const r = $('#pile').getBoundingClientRect(); pile.add(e.clientX - r.left, e.clientY - r.top); } });
-  rainPin.addEventListener('touchmove', e => { const y = e.touches[0].clientY; if (lastTouchY != null && Math.abs(y - lastTouchY) > 60) { lastTouchY = y; pile.add(pile.W * (.2 + Math.random() * .6), pile.H * .12); } if (lastTouchY == null) lastTouchY = y; }, { passive: true });
-  rainPin.addEventListener('touchend', () => lastTouchY = null);
-  $('#rainClr').onclick = () => { pile.B.length = 0; };
+  const dropFromTop = (now, y = pile.H * .12) => pile.add(pile.W * (.2 + Math.random() * .6), y, now);
+  rainPin.addEventListener('pointermove', e => {
+    if (!rainActive || e.pointerType !== 'mouse') return;
+    const now = performance.now();
+    if (!pile.canAdd(now)) return;
+    const r = pileCanvas.getBoundingClientRect();
+    pile.add(e.clientX - r.left, e.clientY - r.top, now);
+  });
+  rainPin.addEventListener('touchmove', e => {
+    if (!rainActive || e.touches.length !== 1) return;
+    const y = e.touches[0].clientY;
+    if (lastTouchY == null) lastTouchY = y;
+    else if (Math.abs(y - lastTouchY) > 100 && dropFromTop(performance.now())) lastTouchY = y;
+  }, { passive: true });
+  const resetTouch = () => { lastTouchY = null; };
+  rainPin.addEventListener('touchend', resetTouch);
+  rainPin.addEventListener('touchcancel', resetTouch);
+  $('#rainClr').onclick = () => { pile.clear(); autoRain = Infinity; };
 
   const setInfoH = () => hero.style.setProperty('--infoH', app.querySelector('.hinfo').offsetHeight + 'px'); setInfoH();
   const onResize2 = () => { pour.resize(); pile.resize(); fitHours(); fitRain(); setInfoH(); };
@@ -342,12 +357,21 @@ export function mountHome(app, withIntro) {
         if (!RM) hls.forEach((l, i) => l.style.translate = `${Math.sin(now / 900 + i * 2) * 1.2}vw 0`), hw.style.transform = `translateY(${lerp(6, -6, sp)}vh) skewY(${Math.sin(now / 1100) * 1.2}deg)`;
       } }
     // rain
-    { const R = $('#rain'), r = R.getBoundingClientRect(); rainActive = r.top < vh && r.bottom > 0;
+    { const R = $('#rain'), r = R.getBoundingClientRect(), visible = r.top < vh && r.bottom > 0;
+      if (visible !== rainActive) {
+        rainActive = visible;
+        lastScroll = scrollY_();
+        resetTouch();
+        if (!visible) pile.clear();
+      }
       if (rainActive) { const sp = clamp(-r.top / (R.offsetHeight - vh) + .25);
         rwords.forEach((sv, i) => { const T = clamp((sp - [.05, .09, .13, .3][i]) / .32), w = +sv.dataset.w, H = 175, top = H * (1.05 - T * 1.15), path = [`M0 ${H + 10}`];
           for (let x = 0; x <= w + 20; x += 20) path.push(`L${x} ${(top + Math.sin(x / 55 + now / 400 + i) * 7).toFixed(1)}`); path.push(`L${w + 20} ${H + 10}Z`); sv.querySelector('clipPath path').setAttribute('d', path.join('')); });
-        if (TOUCH) { const y = scrollY_(); if (Math.abs(y - lastScroll) > 140) { lastScroll = y; pile.add(pile.W * (.2 + Math.random() * .6), pile.H * .12); } }
-        if (autoRain < 14 && now - lastSpawn > 160 && r.top < vh * .3) { autoRain++; lastSpawn = now; pile.add(pile.W * (.15 + Math.random() * .7), -20); }
+        if (TOUCH) {
+          const y = scrollY_();
+          if (Math.abs(y - lastScroll) > 180 && dropFromTop(now)) lastScroll = y;
+        }
+        if (!RM && autoRain < pile.autoLimit && r.top < vh * .3 && dropFromTop(now, -20)) autoRain++;
         pile.frame(dt, now);
       } }
     // tide edge
