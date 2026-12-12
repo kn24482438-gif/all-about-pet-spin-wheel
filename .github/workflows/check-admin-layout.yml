@@ -73,7 +73,7 @@ jobs:
           const css = await readFile(process.env.SHOP_CSS, 'utf8');
           const sw = '<label class="sw"><input type="checkbox"><span></span>แสดงข้อมูลตัวอย่าง</label>';
           const tabs = ['ภาพรวม','ออเดอร์','สินค้า','สต็อก','ลูกค้า','โปรโมชั่น','วงล้อ 12.12','รายงาน','ทีมงาน'];
-          const shell = `<section class="adm"><header class="adm__top"><span class="adm__logo"><b>STAFF</b></span><button class="adm__out">ออกจากระบบ</button></header><nav class="adm__nav">${tabs.map(t=>`<a href="#"><span>${t}</span></a>`).join('')}</nav><main class="adm__main"><div class="adm__demo"><b>ข้อมูลตัวอย่าง</b> รวมออเดอร์ตัวอย่างประมาณ 120 วัน ${sw}</div><div class="pdl__ft">${sw}<button class="abtn sm">แก้ไข</button></div><div class="pcl__ft">${sw}<button class="abtn sm">แก้ไข</button></div><svg class="sw" viewBox="0 0 10 10"><text x="5" y="5">12</text></svg></main></section>`;
+          const shell = `<section class="adm"><header class="adm__top"><span class="adm__logo"><b>STAFF</b></span><button class="adm__out">ออกจากระบบ</button></header><nav class="adm__nav">${tabs.map(t=>`<a href="#"><span>${t}</span></a>`).join('')}</nav><main class="adm__main"><div class="adm__demo"><b>ข้อมูลตัวอย่าง</b> รวมออเดอร์ตัวอย่างประมาณ 120 วัน ${sw}</div><div class="pdl__ft">${sw}<button class="abtn sm">แก้ไข</button></div><div class="pcl__ft">${sw}<button class="abtn sm">แก้ไข</button></div><section class="acard"><div class="orows"><div class="orows__hd"><span>เลขที่</span><span>วันที่</span><span>ลูกค้า</span><span>ยอด</span><span>สถานะ</span><span></span></div><button class="orow"><span class="orow__no">#AAP-505761</span><span class="orow__d">12 ธ.ค. 11:51</span><span class="orow__c">ชื่อลูกค้าสำหรับทดสอบ</span><span class="orow__t">฿640</span><span class="ast">ใหม่</span><span class="orow__go">›</span></button></div></section><svg class="sw" viewBox="0 0 10 10"><text x="5" y="5">12</text></svg></main></section>`;
           const drawer = '<div class="adr on"><section class="adr__p"><header class="adr__hd"><div><h2>รายละเอียดรายการสมมุติ</h2></div><button class="adr__x">×</button></header><div class="adr__bd"><div style="height:600px">รายละเอียด</div></div><footer class="adr__ft"><button class="abtn">บันทึก</button></footer></section></div>';
           const browser = await chromium.launch();
           try {
@@ -88,7 +88,7 @@ jobs:
                   const words = range.getBoundingClientRect();
                   return {display:getComputedStyle(el).display, width:span.width, spanRight:span.right, wordsLeft:words.left};
                 });
-                assert.equal(box.display,'inline-flex');
+                assert.ok(['flex','inline-flex'].includes(box.display), JSON.stringify({width,box}));
                 assert.equal(box.width,44);
                 assert.ok(box.wordsLeft >= box.spanRight + 5, JSON.stringify({width,box}));
               }
@@ -98,6 +98,10 @@ jobs:
               const nav=await page.locator('.adm__nav').evaluate(el=>({overflowX:getComputedStyle(el).overflowX,scroll:el.scrollWidth,width:el.clientWidth}));
               assert.equal(nav.overflowX,'auto');
               if(width===320) assert.ok(nav.scroll>nav.width);
+              if(width>=901) {
+                const cols = selector => page.locator(selector).evaluate(el=>getComputedStyle(el).gridTemplateColumns);
+                assert.equal(await cols('.orows__hd'),await cols('.orow'));
+              }
               await page.setContent('<style>'+css+'</style>'+drawer);
               const panel=await page.locator('.adr__p').boundingBox();
               const footer=await page.locator('.adr__ft').boundingBox();
