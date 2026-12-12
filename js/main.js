@@ -247,7 +247,7 @@ function drawAcct() {
   b.classList.toggle('in', !!u); i.textContent = u ? initial(u.name) : '';
   b.setAttribute('aria-label', u ? `บัญชีของ คุณ${firstName(u.name)}` : 'เข้าสู่ระบบ หรือ สมัครสมาชิก');
   // signed in: the customer's photo (from the profile page) is taped onto the card; it flies in each time the menu opens
-  let ph = ''; if (u) { try { ph = localStorage.getItem('aap-ava-' + u.phone) || ''; } catch {} }
+  let ph = ''; if (u) { try { ph = localStorage.getItem('aap-ava-' + (u.id || u.phone)) || ''; } catch {} }
   m.classList.toggle('has-ph', !!u);
   m.innerHTML = u ? `<b>บัญชีของฉัน</b><span>คุณ${esc(firstName(u.name))}</span><span class="mnu__ph" aria-hidden="true">${ph ? `<img src="${ph}" alt="">` : `<em>${esc(initial(u.name))}</em>`}<i class="mnu__pht"></i></span>` : '<b>เข้าสู่ระบบ</b><span>หรือสมัครสมาชิก กรอกแค่ 4 ช่อง</span>';
 }
