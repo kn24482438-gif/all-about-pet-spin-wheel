@@ -1,4 +1,4 @@
-import { currentMember, leaveShop, connect } from './shared-members.js';
+import { currentMember, leaveShop, connect, loginHere } from './shared-members.js';
 /* Existing device accounts remain available separately from store accounts. */
 import { PRODUCTS, bitURL } from './data.js';
 import { RM, esc, toast } from './main.js';
@@ -98,7 +98,14 @@ export function mountAuth(app, mode0) {
         <button type="button" class="btn" data-provider="google">ดำเนินการด้วย Google</button>
         <button type="button" class="btn" style="background:#06c755;color:#101010" data-provider="line">ดำเนินการด้วย LINE</button>
         <button type="button" class="btn btn--ink" id="shopLogin"></button>
-        <small>ใช้บัญชี All About Pet เดิมได้ทันที ระบบจะพาไปยืนยันที่ allaboutpet.co.th</small>
+        <form id="shopCredentials">
+          <div class="fld"><label for="shopUser">ชื่อผู้ใช้หรือเบอร์โทร</label>
+          <input id="shopUser" name="login" autocomplete="username" autocapitalize="none" required maxlength="256"></div>
+          <div class="fld"><label for="shopPassword">รหัสผ่าน</label>
+          <input id="shopPassword" name="password" type="password" autocomplete="current-password" required maxlength="256"></div>
+          <p id="shopMessage" role="alert" style="color:#a31515"></p>
+          <button type="submit" class="auth__go">เข้าสู่ระบบ →</button>
+        </form>
       </section>
       <details id="deviceLogin"><summary style="cursor:pointer">บัญชีเดิมที่เก็บในเครื่องนี้</summary>
       <div class="auth__sum" id="aSum" role="alert" tabindex="-1" hidden></div>
@@ -118,7 +125,26 @@ export function mountAuth(app, mode0) {
     card.querySelectorAll('[data-provider]').forEach(btn => {
       btn.onclick = () => connect(btn.dataset.provider);
     });
-    $('#shopLogin').onclick = () => connect(mode === 'login' ? 'login' : 'register');
+    $('#shopLogin').onclick = () => connect('register');
+    $('#shopCredentials').onsubmit = async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const submit = form.querySelector('button');
+      if (submit.disabled) return;
+      const message = $('#shopMessage');
+      submit.disabled = true;
+      message.textContent = 'กำลังเข้าสู่ระบบ…';
+      try {
+        await loginHere($('#shopUser').value.trim(), $('#shopPassword').value);
+        form.reset();
+        tell();
+        location.hash = 'profile';
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        submit.disabled = false;
+      }
+    };
     updateShopMode();
     if (sessionStorage.getItem('shop-error')) {
       sessionStorage.removeItem('shop-error');
@@ -165,7 +191,9 @@ export function mountAuth(app, mode0) {
   }
 
   function updateShopMode() {
-    $('#shopLogin').textContent = mode === 'login' ? 'เข้าสู่ระบบด้วยชื่อผู้ใช้หรือเบอร์โทร' : 'สมัครสมาชิกด้วยแบบฟอร์ม';
+    $('#shopLogin').textContent = 'สมัครสมาชิกด้วยแบบฟอร์ม';
+    $('#shopLogin').style.display = mode === 'login' ? 'none' : '';
+    $('#shopCredentials').style.display = mode === 'login' ? 'block' : 'none';
     $('#deviceLogin').hidden = mode !== 'login';
     $('#deviceLogin').open = false;
     $('#aSub').textContent = 'เข้าสู่ระบบหรือสมัครสมาชิกด้วยบัญชีร้าน';
