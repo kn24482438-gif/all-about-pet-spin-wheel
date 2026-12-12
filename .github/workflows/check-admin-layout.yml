@@ -3,6 +3,9 @@ on:
   push:
     branches: [codex/tidy-admin-layout]
     paths: [.github/workflows/check-admin-layout.yml]
+concurrency:
+  group: tidy-admin-layout
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -26,7 +29,7 @@ jobs:
           change('.sw{display:block;width:100%;height:auto;overflow:visible}', 'svg.sw{display:block;width:100%;height:auto;overflow:visible}')
           change('.sw text{text-anchor:middle;dominant-baseline:middle}', 'svg.sw text{text-anchor:middle;dominant-baseline:middle}')
           change('.sw span{position:relative;width:44px;', '.sw>span{flex:none;position:relative;width:44px;')
-          change('.sw{display:inline-flex;align-items:center;', '.sw{display:inline-flex;position:relative;max-width:100%;align-items:center;')
+          change('.sw{display:inline-flex;align-items:center;', 'label.sw{display:inline-flex;position:relative;max-width:100%;align-items:center;')
           change('.adm__demo b{padding:', '.adm__demo b{flex:none;padding:')
           change('.adm__nav{position:sticky;top:63px;align-self:start;height:calc(100svh - 63px);', '.adm__nav{position:sticky;top:63px;align-self:start;height:calc(100svh - 63px);overflow:auto;')
           change('.adm__nav a svg{', '.adm__nav a{flex-shrink:0}\n.adm__nav a svg{')
