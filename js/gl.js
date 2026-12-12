@@ -10,13 +10,18 @@ const canvas = document.getElementById('gl');
 const imgs = {};
 
 export async function initGL() {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite(), alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(dpr(PHONE() ? 1.75 : 2));
-  addEventListener('aap-lite', () => renderer.setPixelRatio(dpr(PHONE() ? 1.75 : 2))); // smooth mode: draw at 1x pixels
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
   scene = new THREE.Scene();
-  const pm = new THREE.PMREMGenerator(renderer);
-  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !lite(), alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(dpr(PHONE() ? 1.75 : 2));
+    addEventListener('aap-lite', () => renderer?.setPixelRatio(dpr(PHONE() ? 1.75 : 2))); // smooth mode: draw at 1x pixels
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  } catch (error) {
+    console.warn('WebGL unavailable, using flat thumbnails', error);
+    renderer = null;
+  }
   scene.add(new THREE.AmbientLight(0xffffff, 0.55));
   const key = new THREE.DirectionalLight(0xffffff, 1.1); key.position.set(-0.6, 0.9, 1.4); scene.add(key);
   camera = new THREE.PerspectiveCamera(30, 1, 10, 9000);
@@ -31,7 +36,7 @@ export async function initGL() {
 }
 function resize() {
   vw = innerWidth; vh = innerHeight;
-  renderer.setSize(vw, vh, false);
+  renderer?.setSize(vw, vh, false);
   canvas.style.height = vh + 'px';
   const D = Math.min(2200, Math.max(1000, 1500 * Math.min(vw / 1440, vh / 900)));
   camera.position.set(0, 0, D); camera.aspect = vw / vh;
@@ -249,7 +254,7 @@ export function raycast(packs, x, y) {
 }
 // draw only while a pack is on screen; pages without 3D packs (shop, cart, back office) leave the GPU free
 let blank = false;
-export function render() { if (!scene.children.some(o => o.isGroup && o.visible)) { if (!blank) { renderer.clear(); blank = true; } return; } blank = false; renderer.render(scene, camera); }
+export function render() { if (!renderer) return; if (!scene.children.some(o => o.isGroup && o.visible)) { if (!blank) { renderer.clear(); blank = true; } return; } blank = false; renderer.render(scene, camera); }
 export function clear() { renderer.clear(); }
 
 /* ---------- 3D thumbnails for cards ---------- */
@@ -271,7 +276,19 @@ export function previewThumb(p, back = false) {
 }
 function shot(p, back, kit) {
   const W = 360, H = 460;
-  const r2 = thumb.r || (thumb.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }));
+  if (renderer && thumb.r === undefined) {
+    try {
+      thumb.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    } catch {
+      thumb.r = null;
+    }
+  }
+  const r2 = thumb.r;
+  if (!renderer || !r2) {
+    if (p.pack?.photo && !back) return p.pack.photo;
+    if (!p.bits?.length) return bitURL('bone');
+    return (back ? drawBack(p, W) : drawFront(p, W)).toDataURL();
+  }
   r2.setSize(W, H, false); r2.setPixelRatio(1); r2.outputColorSpace = THREE.SRGBColorSpace;
   const sc = new THREE.Scene(); sc.environment = scene.environment; sc.add(new THREE.AmbientLight(0xffffff, .55));
   const l = new THREE.DirectionalLight(0xffffff, 1.1); l.position.set(-.6, .9, 1.4); sc.add(l);
