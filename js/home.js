@@ -87,7 +87,7 @@ export function mountHome(app, withIntro) {
       <div class="rw" id="rw">${[['PILE','THE'],['TREATS','HIGHER']].map((row,ri)=>`<div class="rrow">${row.map((w,k)=>{const i=ri*2+k;return `<svg class="rword" data-i="${i}" aria-hidden="true"><defs><clipPath id="rc${i}"><path/></clipPath></defs><text class="b">${w}</text><text class="f" clip-path="url(#rc${i})">${w}</text></svg>`}).join('')}</div>`).join('')}</div>
       <h2 class="sr">กองขนมให้สูงขึ้น</h2>
       <canvas class="pilecv" id="pile" aria-hidden="true"></canvas>
-      <div class="rain__cta"><p id="rainHint">${TOUCH ? 'ปัดนิ้วหรือเลื่อนจอ ขนมจะร่วงลงมา' : 'ขยับเมาส์ตรงนี้ ขนมจะร่วงลงมา'}</p><a class="btn btn--ink" href="#shop-treat">ไปเลือกขนม</a><button class="btn" id="rainClr" type="button">เก็บกวาด</button></div>
+      <div class="rain__cta"><p id="rainHint"><span style="display:inline-block;background:#fff;color:#111;border:2px solid #111;padding:5px 10px;line-height:1.5">${TOUCH ? 'ปัดนิ้วหรือเลื่อนจอ ขนมจะร่วงลงมา' : 'ขยับเมาส์ตรงนี้ ขนมจะร่วงลงมา'}</span></p><a class="btn btn--ink" href="#shop-treat">ไปเลือกขนม</a><button class="btn" id="rainClr" type="button">เก็บกวาด</button></div>
     </div>
   </section>`;
   const $ = s => app.querySelector(s);
